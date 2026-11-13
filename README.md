@@ -7,7 +7,7 @@ openccu-lite's embedding contract, so a page inside the system's shell follows t
 and language.
 
 Its consumers are [homematic-manager](https://github.com/hobbyquaker/homematic-manager), the
-system's own web interface ([occulited](https://github.com/hobbyquaker/occulited)) and the addons
+system's own web interface ([occulited](https://github.com/openccu-lite/occulited)) and the addons
 for openccu-lite and the classic CCU.
 
 **Status: 0.x.** The API is settling; in 0.x a minor version may break (the
