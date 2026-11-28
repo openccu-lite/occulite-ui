@@ -60,7 +60,7 @@ mount(App, {target: document.getElementById('app')!});
 
 ```svelte
 <script lang="ts">
-  import {DataTable, Notices, Tabs, ThemeSwitch} from 'occulite-ui';
+  import {DataTable, Header, Notices, ThemeSwitch} from 'occulite-ui';
   import {NoticesStore} from 'occulite-ui/notices';
   import {t} from 'occulite-ui/i18n';
   import {cycleTheme, theme} from 'occulite-ui/theme';
@@ -72,7 +72,7 @@ mount(App, {target: document.getElementById('app')!});
 {#if !theme.followsShell}
   <ThemeSwitch theme={theme.choice} onclick={cycleTheme} />
 {/if}
-<Tabs tabs={[{id: 'devices', label: t('Devices')}]} bind:active={tab} />
+<Header title="My app" items={[{id: 'devices', label: t('Devices')}]} bind:active={tab} />
 <DataTable rows={[]} columns={[{key: 'name', label: t('Name')}]} getId={(row) => row.id} />
 <Notices notices={notices.visible} ondismiss={(id) => notices.dismiss(id)} />
 ```
@@ -99,6 +99,125 @@ kit's catalogue in the page's language, and re-renders when the language changes
 
 A denser app sets `--hmm-row-height` to another height (26 px, say) and passes the same number to
 `DataTable`'s `rowHeight`: the virtualiser needs it as a number.
+
+### The bar on top: `Header`
+
+`Header` is the bar homematic-manager has on top: the app's name, its places as tabs, and a group
+of the page's own items at the right. One flat line of `--hmm-header-height` (36 px) on the header
+ground with a hairline under it and 10 px at the sides; the tabs are as tall as the bar and lie
+on the hairline, everything else stands in the middle of the line. Below 64rem (1024 px) the bar
+is two such lines - the name and the items, then the tabs, which scroll in their strip and keep
+the open one in view (`narrow={false}` keeps one line, for an app with a minimum width of its own).
+
+```svelte
+<script lang="ts">
+  import {Header, ThemeSwitch, type NavItem} from 'occulite-ui';
+
+  const items: NavItem[] = [
+    {id: 'programs', label: t('Programs'), href: '#/programs'},
+    {id: 'variables', label: t('System variables'), badge: alarms || undefined},
+  ];
+  let active = $state('programs');
+</script>
+
+<Header title="Logic" {items} bind:active onnavigate={(id) => show(id)}>
+  {#snippet actions()}
+    <span class="hmm-header-text" title={version}>{version}</span>
+    <ThemeSwitch theme={theme.choice} onclick={cycleTheme} />
+  {/snippet}
+</Header>
+```
+
+- The navigation is data: `NavItem` is `{id, label, badge?, icon?, href?}`, `active` the open id
+  (an id the items do not have shows the first), `onnavigate(id, item)` the user's choice. An app
+  that must ask before it leaves a place binds `active` to a getter and a setter
+  (`bind:active={() => tab, go}`) and decides in the setter. Nothing of the model is the bar's:
+  another navigation component - a sidebar, a drawer - takes the same three props, so an app
+  swaps one for the other without touching its routes. The header's tabs are buttons and show
+  the label and the badge; `icon` and `href` are for a navigation that has room for a mark or
+  draws links.
+- `brand` (a snippet) replaces the name: a logo, a control of the app's own.
+- `actions` is the group at the right. Controls keep their box (make them 24 px tall, as
+  `ThemeSwitch` and the toolbar buttons are); an element with the class `hmm-header-text` is
+  small, muted text that is cut when the line is short - give it a `title`.
+- `activeNavId`, `navItem` and `neighbourNavItem` are the model's helpers.
+
+### Tables: `DataTable`
+
+One table for every app: a header band (actions at the left, a search and a count at the right),
+the column labels, a row of filter fields, and rows of `--hmm-row-height` (30 px) in a body that
+scrolls under a head that stays. The rows are virtualised, so the table needs a height: it fills
+its parent (give that a height, or make it a flex item that has one), or takes `height` in pixels.
+A column has its width (`width` as a weight, `fixed: true` for pixels, `minWidth`), so nothing
+moves when the table is sorted or filtered; a text that does not fit is cut and whole in its
+tooltip. When the columns need more than the table has - a phone - the body scrolls sideways
+inside the table and the head follows; the page never does.
+
+```svelte
+<script lang="ts">
+  import {DataTable} from 'occulite-ui';
+  import type {DataTableColumn, SortState} from 'occulite-ui/table';
+
+  const columns: DataTableColumn<Variable>[] = [
+    {key: 'name', label: t('Name'), width: 260, minWidth: 150},
+    {
+      key: 'type',
+      label: t('Type'),
+      width: 116,
+      fixed: true,
+      value: (row) => t('type.' + row.type), // what the cell shows and the search reads
+      filterValue: (row) => row.type, // what the column's own filter compares
+      filterOptions: TYPES.map((id) => ({value: id, label: t('type.' + id)})),
+    },
+    {
+      key: 'time',
+      label: t('Last written'),
+      width: 150,
+      fixed: true,
+      value: (row) => formatDate(row.time),
+      sortValue: (row) => Date.parse(row.time), // what the column sorts by
+      emptyLast: true,
+    },
+  ];
+  let sort = $state<SortState | undefined>();
+  let filter = $state('');
+  let columnFilters = $state<Record<string, string>>({});
+</script>
+
+<DataTable
+  {rows}
+  {columns}
+  getId={(row) => row.id}
+  bind:sort
+  bind:filter
+  bind:columnFilters
+  searchBox
+  countText={t('{n} variables', {n: rows.length})}
+/>
+```
+
+- **Sorting.** A click on a column label sorts ascending, the next one descending, the third
+  shows the rows as they came. Numbers sort as numbers, text with German collation (`locale`,
+  `'de'` by default: umlauts with their base letters, digits as numbers - the same order for
+  English text, and the same on every machine), empty cells last (`emptyLast` keeps them last in
+  both directions). The sort is stable: rows that compare equal keep the order they came in. A
+  column that shows one thing and sorts by another names it as `sortValue`.
+- **Filtering.** `searchBox` draws a search field in the band: every word of it has to be
+  somewhere in the row's filterable columns. The filter row (`columnFilterRow`, on by default)
+  has a field per column - "contains" - or, for a column with `filterOptions`, a list of choices
+  that matches exactly; `filterValue` is what the column's own filter compares where that is not
+  the text of the cell (an id behind a translated label). When the filters hide every row the
+  table says so and offers to clear them.
+- **State from outside.** `sort`, `filter` and `columnFilters` are bindable props, and
+  `onsortchange` / `onfilterchange` report what the user changed. An app that keeps the three in
+  its address sets them from it and writes them back, and a reload, a link and the back button
+  show the same rows in the same order.
+- **Cells.** Without a `cell` snippet a cell is the column's text; with one the app draws it - a
+  pill, a field, buttons - and `value` stays what is sorted, searched and filtered. `rowTestId`
+  and `rowClass` put a test id and the app's own classes on a row.
+- **More.** Sub-rows with columns of their own, selection (click, ctrl, shift), a context menu,
+  renaming, a copy button per column, resizable columns kept by `setDataTableEnvironment`, column
+  groups: see the props of `DataTable.svelte` and `occulite-ui/table`.
 
 ### Inside openccu-lite's shell
 

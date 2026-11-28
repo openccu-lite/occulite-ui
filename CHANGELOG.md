@@ -7,10 +7,41 @@ what and how to migrate; a patch never breaks.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-28
+
 ### Added
 
+- `Header`: the bar on top of an app as homematic-manager has it - the name, the places as tabs
+  as tall as the bar, a group of the page's own items at the right; 36 px on the header ground
+  with a hairline, two such lines below 1024 px with the tabs scrolling in theirs. Its navigation
+  is data (`NavItem`, `active`, `onnavigate`, with the helpers `activeNavId`, `navItem`,
+  `neighbourNavItem`), so another navigation component can take the same props.
+- `DataTable`, its state from outside: `columnFilters` is a bindable prop like `sort` and
+  `filter`, and `onsortchange` / `onfilterchange` report what the user changed - an app can keep
+  a table's sorting and filters in its address.
+- `DataTable`: `searchBox` draws a search over all columns in the header band (`searchLabel`);
+  "clear filter" empties it with the column fields.
+- `DataTable` columns: `sortValue` (what a column sorts by where that is not what it shows),
+  `filterOptions` (a list of choices in the filter row, matched exactly; `allLabel` names its
+  first entry) and `filterValue` (what the column's own filter compares).
+- `DataTable`: `locale` names the collation text is sorted with; `rowTestId` and `rowClass` put a
+  test id and an app's classes on a row.
+- `occulite-ui/table`: `tableCollator`, `DEFAULT_COLLATION`, `sortValue`, `filterText`,
+  `matchesColumnFilter`, `searchWords`.
 - `DataTable`: a column's `emptyLast: true` keeps its empty cells last when it is sorted
   descending too; by default the direction reverses the whole order, empty cells included.
+
+### Changed
+
+- `DataTable` sorts text with German collation (`'de'`) unless `locale` names another, instead of
+  the browser's own locale: one order on every machine. For German and English text the order is
+  the same as before.
+- `DataTable`'s search over all columns (`filter`) matches a row when **every word** of the
+  needle is somewhere in its filterable columns, instead of the whole needle in one of them. A
+  needle of one word finds what it found before; one with a blank in it may find more rows.
+- `DataTable`: an emptied column filter leaves no entry in `columnFilters` (it was an empty
+  string); the header band is at least 33 px tall whatever stands in it and wraps in a narrow
+  table.
 
 ## [0.1.0] - 2026-10-27
 
