@@ -5,6 +5,11 @@ import {
     cellText,
     cellValue,
     compareCells,
+    filterText,
+    matchesColumnFilter,
+    searchWords,
+    sortValue,
+    tableCollator,
     gridTemplate,
     isFilterable,
     isSortable,
@@ -551,5 +556,92 @@ describe('hasActiveFilter', () => {
         expect(hasActiveFilter('', {name: '', address: '  '})).toBe(false);
         expect(hasActiveFilter('x', {})).toBe(true);
         expect(hasActiveFilter('', {address: 'LEQ'})).toBe(true);
+    });
+});
+
+describe('what a column sorts and filters by', () => {
+    interface Entry {
+        id: string;
+        name: string;
+        kind: string;
+        at?: number;
+    }
+    const label: Record<string, string> = {bool: 'Logikwert', number: 'Zahl', text: 'Zeichenkette'};
+    const cols: DataTableColumn<Entry>[] = [
+        {key: 'name', label: 'Name'},
+        {
+            key: 'kind',
+            label: 'Typ',
+            value: (row) => label[row.kind],
+            filterValue: (row) => row.kind,
+            filterOptions: Object.entries(label).map(([value, text]) => ({value, label: text})),
+        },
+        {
+            key: 'at',
+            label: 'Zuletzt',
+            value: (row) => (row.at === undefined ? '' : `am ${String(31 - row.at)}.`),
+            sortValue: (row) => row.at,
+        },
+    ];
+    const entries: Entry[] = [
+        {id: '1', name: 'Öl 10', kind: 'number', at: 3},
+        {id: '2', name: 'Zeit', kind: 'text'},
+        {id: '3', name: 'äpfel', kind: 'number', at: 1},
+        {id: '4', name: 'Öl 9', kind: 'bool', at: 2},
+        {id: '5', name: 'Apfel', kind: 'bool', at: 2},
+        {id: '6', name: 'Oben', kind: 'text', at: 9},
+    ];
+    const ids = (sort: {key: string; direction: SortDirection} | undefined, extra: object = {}): string =>
+        buildRows({rows: entries, columns: cols, getId: (row) => row.id, expanded: new Set<string>(), sort, ...extra})
+            .map((row) => row.id)
+            .join('');
+
+    it('sorts text the German way: umlauts with their base letters, digits as numbers', () => {
+        // äpfel and Apfel (the same but for the accent: as they came), Oben, Öl 9, Öl 10, Zeit - not
+        // "Zeit" before the umlauts, not "Öl 10" before "Öl 9"
+        expect(ids({key: 'name', direction: 'asc'})).toBe('356412');
+        expect(ids({key: 'name', direction: 'desc'})).toBe('214635');
+        expect(tableCollator().resolvedOptions().locale).toBe('de');
+        expect(tableCollator()).toBe(tableCollator('de'));
+        expect(compareCells('ä', 'z')).toBeLessThan(0);
+        // a locale of the app's own: Swedish puts ä after z
+        expect(compareCells('ä', 'z', tableCollator('sv'))).toBeGreaterThan(0);
+        expect(ids({key: 'name', direction: 'asc'}, {locale: 'sv'})).toBe('562341');
+    });
+
+    it('is stable: rows that compare equal keep the order they came in, in both directions', () => {
+        // kind: Logikwert (4, 5), Zahl (1, 3), Zeichenkette (2, 6)
+        expect(ids({key: 'kind', direction: 'asc'})).toBe('451326');
+        expect(ids({key: 'kind', direction: 'desc'})).toBe('261345');
+    });
+
+    it('sorts by the sort value where a column has one, and still filters by its text', () => {
+        // the text "am 30." would sort before "am 22."; the stamp does not. No stamp: last
+        expect(ids({key: 'at', direction: 'asc'})).toBe('345162');
+        expect(sortValue(entries[0] as Entry, cols[2] as DataTableColumn<Entry>)).toBe(3);
+        expect(sortValue(entries[0] as Entry, cols[0] as DataTableColumn<Entry>)).toBe('Öl 10');
+        expect(ids(undefined, {columnFilters: {at: 'am 29'}})).toBe('45');
+    });
+
+    it('matches a list of choices exactly, by the filter value behind the label', () => {
+        const kind = cols[1] as DataTableColumn<Entry>;
+        expect(filterText(entries[0] as Entry, kind)).toBe('number');
+        expect(filterText(entries[0] as Entry, cols[0] as DataTableColumn<Entry>)).toBe('Öl 10');
+        expect(filterText({id: 'x', name: 'x', kind: 'x'}, {...kind, filterValue: () => undefined})).toBe('');
+        expect(ids(undefined, {columnFilters: {kind: 'number'}})).toBe('13');
+        // "is", not "contains": no choice is named "num"
+        expect(ids(undefined, {columnFilters: {kind: 'num'}})).toBe('');
+        expect(matchesColumnFilter(entries[0] as Entry, kind, '')).toBe(true);
+        // a text field on the same value is still "contains"
+        const typed: DataTableColumn<Entry> = {key: 'kind', label: 'Typ', filterValue: (row) => row.kind};
+        expect(matchesColumnFilter(entries[0] as Entry, typed, 'NUM')).toBe(true);
+        // the search over all columns: every word somewhere in the row, whatever the order
+        expect(ids(undefined, {globalFilter: '  ZAHL  öl '})).toBe('1');
+        expect(ids(undefined, {globalFilter: 'öl 9 logik'})).toBe('4');
+        expect(ids(undefined, {globalFilter: 'öl zeit'})).toBe('');
+        expect(searchWords('  Regen   markise ')).toEqual(['regen', 'markise']);
+        // ... and reads the text the cell shows
+        expect(ids(undefined, {globalFilter: 'zahl'})).toBe('13');
+        expect(ids(undefined, {globalFilter: 'number'})).toBe('');
     });
 });

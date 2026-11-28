@@ -25,6 +25,7 @@ export const KIT_MESSAGES: Catalogue = {
     // filters and selections
     Filter: {de: 'Filter', en: 'Filter'},
     'Filter all columns': {de: 'Alle Spalten filtern', en: 'Filter all columns'},
+    All: {de: 'Alle', en: 'All'},
     'Clear filter': {de: 'Filter löschen', en: 'Clear filter'},
     'No row matches the filter': {de: 'Keine Zeile passt zum Filter', en: 'No row matches the filter'},
     'Check all': {de: 'Alle auswählen', en: 'Check all'},

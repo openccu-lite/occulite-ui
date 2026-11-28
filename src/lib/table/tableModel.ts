@@ -65,7 +65,40 @@ export interface DataTableColumn<T> {
     readonly onactivate?: (row: T) => void;
     /** Reads the value; defaults to `row[key]`. */
     readonly value?: (row: T) => CellValue;
+    /**
+     * What the column is sorted by, where that is not what it shows: a time stamp for a cell that
+     * shows a formatted date, a rank for a state. The filters keep reading {@link value} - the
+     * text the user sees. Defaults to {@link value}.
+     */
+    readonly sortValue?: (row: T) => CellValue;
+    /**
+     * The column's field in the filter row is a list of these choices instead of a text field, and
+     * a row matches the chosen one when its {@link filterValue} (or its text) **is** that value -
+     * for a column with a handful of values: a type, a state. The first entry of the list the table
+     * draws is its own "all", which filters nothing.
+     */
+    readonly filterOptions?: readonly FilterOption[];
+    /**
+     * What the column's own filter compares, where that is not the text the cell shows - the
+     * language-independent id behind a translated label, so a filter kept in an address works in
+     * every language. The table's search over all columns keeps reading {@link value}. Defaults to
+     * {@link value}.
+     */
+    readonly filterValue?: (row: T) => CellValue;
 }
+
+/** One choice of a column's filter list ({@link DataTableColumn.filterOptions}). */
+export interface FilterOption {
+    readonly value: string;
+    readonly label: string;
+}
+
+/**
+ * The collation the tables sort text with when none is named: German, which sorts the umlauts
+ * with their base letters (ä with a) and is the same order for English text. Named rather than
+ * left to the browser, so a table has one order on every machine.
+ */
+export const DEFAULT_COLLATION = 'de';
 
 export type SortDirection = 'asc' | 'desc';
 
@@ -138,7 +171,33 @@ export function matchesText(haystack: string, needle: string): boolean {
     return haystack.toLowerCase().includes(needle.toLowerCase());
 }
 
-/** Does a row match the global filter box and every per-column filter? */
+/** The text a column's own filter compares: its {@link DataTableColumn.filterValue}, or the cell's text. */
+export function filterText<T>(row: T, column: DataTableColumn<T>): string {
+    if (column.filterValue === undefined) {
+        return cellText(row, column);
+    }
+    const value = column.filterValue(row);
+    return value === undefined ? '' : String(value);
+}
+
+/** What a column is sorted by: its {@link DataTableColumn.sortValue}, or the cell's value. */
+export function sortValue<T>(row: T, column: DataTableColumn<T>): CellValue {
+    return column.sortValue === undefined ? cellValue(row, column) : column.sortValue(row);
+}
+
+/**
+ * Does a row pass a column's own filter? A text field is "contains"; a list of choices
+ * ({@link DataTableColumn.filterOptions}) is "is".
+ */
+export function matchesColumnFilter<T>(row: T, column: DataTableColumn<T>, needle: string): boolean {
+    if (needle === '') {
+        return true;
+    }
+    const text = filterText(row, column);
+    return column.filterOptions === undefined ? matchesText(text, needle) : text === needle;
+}
+
+/** Does a row match the search over all columns and every per-column filter? */
 export function matchesFilters<T>(
     row: T,
     columns: readonly DataTableColumn<T>[],
@@ -147,16 +206,28 @@ export function matchesFilters<T>(
 ): boolean {
     for (const column of columns) {
         const needle = columnFilters[column.key];
-        if (needle !== undefined && needle !== '' && !matchesText(cellText(row, column), needle)) {
+        if (needle !== undefined && !matchesColumnFilter(row, column, needle)) {
             return false;
         }
     }
-    if (globalFilter.trim() === '') {
+    const words = searchWords(globalFilter);
+    if (words.length === 0) {
         return true;
     }
-    return columns
-        .filter((column) => isFilterable(column))
-        .some((column) => matchesText(cellText(row, column), globalFilter));
+    const texts = columns.filter((column) => isFilterable(column)).map((column) => cellText(row, column).toLowerCase());
+    return words.every((word) => texts.some((text) => text.includes(word)));
+}
+
+/**
+ * The words of a search over all columns. A row matches when every one of them is somewhere in its
+ * filterable columns - "regen markise" finds the program named "Markise" that the rain triggers,
+ * and a single word is the plain "contains" it always was.
+ */
+export function searchWords(needle: string): string[] {
+    return needle
+        .toLowerCase()
+        .split(/\s+/)
+        .filter((word) => word !== '');
 }
 
 /**
@@ -164,7 +235,7 @@ export function matchesFilters<T>(
  * `localeCompare`, and an empty cell always sorts last - the 2.x grid put the nameless devices at
  * the end, not at the top.
  */
-export function compareCells(a: CellValue, b: CellValue): number {
+export function compareCells(a: CellValue, b: CellValue, collator: Intl.Collator = tableCollator()): number {
     const aEmpty = isEmptyCell(a);
     const bEmpty = isEmptyCell(b);
     if (aEmpty || bEmpty) {
@@ -176,7 +247,23 @@ export function compareCells(a: CellValue, b: CellValue): number {
     if (typeof a === 'boolean' && typeof b === 'boolean') {
         return Number(a) - Number(b);
     }
-    return String(a).localeCompare(String(b), undefined, {numeric: true, sensitivity: 'base'});
+    return collator.compare(String(a), String(b));
+}
+
+const collators = new Map<string, Intl.Collator>();
+
+/**
+ * The collator of a locale the way every table compares text: digits as numbers ("Kanal 2" before
+ * "Kanal 10"), case and accents only where nothing else tells two texts apart. One per locale,
+ * kept: a sort calls it for every pair.
+ */
+export function tableCollator(locale: string = DEFAULT_COLLATION): Intl.Collator {
+    let collator = collators.get(locale);
+    if (collator === undefined) {
+        collator = new Intl.Collator(locale, {numeric: true, sensitivity: 'base'});
+        collators.set(locale, collator);
+    }
+    return collator;
 }
 
 /** An empty cell: no value, or the empty string. */
@@ -193,6 +280,8 @@ export interface BuildRowsOptions<T> {
     readonly globalFilter?: string;
     readonly columnFilters?: Readonly<Record<string, string>>;
     readonly sort?: SortState | undefined;
+    /** The locale text is sorted in; {@link DEFAULT_COLLATION} when none is named. */
+    readonly locale?: string | undefined;
     /**
      * The columns the sub-rows have of their own. Without them a channel is drawn with the device
      * columns (the plain behaviour); with them the filter also reads a channel through its own
@@ -230,14 +319,17 @@ export function buildRows<T>(options: BuildRowsOptions<T>): FlatRow<T>[] {
         if (column && isSortable(column)) {
             const factor = sort.direction === 'asc' ? 1 : -1;
             const emptyLast = column.emptyLast === true;
+            const collator = tableCollator(options.locale);
+            // `Array.prototype.sort` is stable: rows that compare equal keep the order they came in,
+            // in both directions - so a table sorted by its type keeps the order of its rows inside a type
             kept.sort((a, b) => {
-                const aValue = cellValue(a, column);
-                const bValue = cellValue(b, column);
+                const aValue = sortValue(a, column);
+                const bValue = sortValue(b, column);
                 // compareCells puts an empty cell last; emptyLast keeps it there in both directions
                 if (emptyLast && (isEmptyCell(aValue) || isEmptyCell(bValue))) {
-                    return compareCells(aValue, bValue);
+                    return compareCells(aValue, bValue, collator);
                 }
-                return factor * compareCells(aValue, bValue);
+                return factor * compareCells(aValue, bValue, collator);
             });
         }
     }

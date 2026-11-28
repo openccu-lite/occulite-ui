@@ -101,7 +101,36 @@
          * "this column **or** that one".
          */
         filter?: string;
+        /**
+         * Draw a search field in the header band that edits {@link filter}: one needle over every
+         * filterable column, beside - or, with `columnFilterRow={false}`, instead of - the fields
+         * of the single columns.
+         */
+        searchBox?: boolean;
+        /** The search field's placeholder and name; the kit's "Filter all columns" by default. */
+        searchLabel?: string | undefined;
+        /**
+         * What the fields of the filter row hold, by column key. Bindable, like {@link filter} and
+         * {@link sort}: an app that keeps the three in its address sets them from it and writes them
+         * back when they change - a reload, a link and the back button then show the same rows.
+         */
+        columnFilters?: Record<string, string>;
         sort?: SortState | undefined;
+        /** The user changed the sorting: a click on a column label. `undefined` is "as the rows came". */
+        onsortchange?: ((sort: SortState | undefined) => void) | undefined;
+        /** The user changed a filter: typed into a field, chose from a list, cleared them. */
+        onfilterchange?: ((filters: {filter: string; columnFilters: Record<string, string>}) => void) | undefined;
+        /**
+         * The locale text is sorted in. German by default (`DEFAULT_COLLATION`), which is the same
+         * order for English text, so a table has one order on every machine.
+         */
+        locale?: string | undefined;
+        /** The first choice of a column's filter list, which filters nothing; the kit's "All". */
+        allLabel?: string | undefined;
+        /** A test id for a row, where a page's tests name its rows. */
+        rowTestId?: ((row: T) => string | undefined) | undefined;
+        /** Extra classes for a row - a row the page draws paler. The rules for them are the page's. */
+        rowClass?: ((row: T) => string | undefined) | undefined;
         /** Double click, or Enter on the focused row. */
         onactivate?: ((row: T) => void) | undefined;
         /** Right click on a row; the table has already called `preventDefault()`. */
@@ -161,7 +190,16 @@
         selected = $bindable([]),
         expanded = $bindable([]),
         filter = $bindable(''),
+        searchBox = false,
+        searchLabel: searchLabelProp = undefined,
+        columnFilters = $bindable({}),
         sort = $bindable(undefined),
+        onsortchange = undefined,
+        onfilterchange = undefined,
+        locale = undefined,
+        allLabel: allLabelProp = undefined,
+        rowTestId = undefined,
+        rowClass = undefined,
         onactivate = undefined,
         onrowcontextmenu = undefined,
         renameColumn = 'name',
@@ -184,8 +222,9 @@
     const noMatchText = $derived(noMatchTextProp ?? t('No row matches the filter'));
     const clearFilterLabel = $derived(clearFilterLabelProp ?? t('Clear filter'));
     const filterLabel = $derived(filterLabelProp ?? t('Filter'));
+    const searchLabel = $derived(searchLabelProp ?? t('Filter all columns'));
+    const allLabel = $derived(allLabelProp ?? t('All'));
 
-    let columnFilters = $state<Record<string, string>>({});
     let scrollTop = $state(0);
     let measuredHeight = $state(0);
     let focusIndex = $state(0);
@@ -261,7 +300,7 @@
      * the row underneath. It is part of the head, so it stays put while the body scrolls.
      */
     const hasBand = $derived(
-        caption !== undefined || toolbar !== undefined || status !== undefined || countText !== undefined,
+        caption !== undefined || toolbar !== undefined || status !== undefined || countText !== undefined || searchBox,
     );
     const selectedSet = $derived(new Set(selected));
 
@@ -275,6 +314,7 @@
             globalFilter: filter,
             columnFilters,
             sort,
+            locale,
             subColumns,
             subHeader: subColumns !== undefined,
         }),
@@ -292,6 +332,33 @@
 
     function clearFilters(): void {
         columnFilters = {};
+        // the search field is the table's own: what was typed into it is cleared with the rest. A
+        // needle a page set from outside, with no field of the table for it, stays the page's.
+        if (searchBox) {
+            filter = '';
+        }
+    }
+
+    function filtersChanged(): void {
+        onfilterchange?.({filter, columnFilters});
+    }
+
+    function setColumnFilter(key: string, value: string): void {
+        const next = {...columnFilters};
+        if (value === '') {
+            // no entry rather than an empty one: what an app writes into its address stays short
+            // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- a record by column key
+            delete next[key];
+        } else {
+            next[key] = value;
+        }
+        columnFilters = next;
+        filtersChanged();
+    }
+
+    function setSearch(value: string): void {
+        filter = value;
+        filtersChanged();
     }
 
     // The scope is the interface; a filter belongs to the rows it was typed for.
@@ -361,6 +428,7 @@
         } else {
             sort = undefined;
         }
+        onsortchange?.(sort);
     }
 
     function toggleExpanded(id: string): void {
@@ -1138,6 +1206,19 @@
                 </div>
             {/if}
             <div class="hmm-table-trailing">
+                {#if searchBox}
+                    <input
+                        class="hmm-input hmm-table-search"
+                        type="search"
+                        placeholder={searchLabel}
+                        aria-label={searchLabel}
+                        value={filter}
+                        data-testid={testId === undefined ? undefined : `${testId}-search`}
+                        oninput={(event) => {
+                            setSearch(event.currentTarget.value);
+                        }}
+                    />
+                {/if}
                 {#if status}{@render status()}{/if}
                 {#if hiddenByFilter && showingText !== undefined}
                     <span class="hmm-table-count" data-testid={testId === undefined ? undefined : `${testId}-count`}
@@ -1268,17 +1349,30 @@
                 {#if hasExpander}<div class="hmm-tf-spacer"></div>{/if}
                 {#each visibleColumns as column (column.key)}
                     <div class="hmm-tf" style:grid-column={layout.track[column.key]}>
-                        {#if isFilterable(column)}
+                        {#if isFilterable(column) && column.filterOptions !== undefined}
+                            <select
+                                class="hmm-select hmm-tf-input hmm-tf-select"
+                                aria-label={`${filterLabel}: ${column.label}`}
+                                value={columnFilters[column.key] ?? ''}
+                                data-filter-key={column.key}
+                                onchange={(event) => {
+                                    setColumnFilter(column.key, event.currentTarget.value);
+                                }}
+                            >
+                                <option value="">{allLabel}</option>
+                                {#each column.filterOptions as option (option.value)}
+                                    <option value={option.value}>{option.label}</option>
+                                {/each}
+                            </select>
+                        {:else if isFilterable(column)}
                             <input
                                 class="hmm-input hmm-tf-input"
                                 type="search"
                                 aria-label={`${filterLabel}: ${column.label}`}
                                 value={columnFilters[column.key] ?? ''}
+                                data-filter-key={column.key}
                                 oninput={(event) => {
-                                    columnFilters = {
-                                        ...columnFilters,
-                                        [column.key]: event.currentTarget.value,
-                                    };
+                                    setColumnFilter(column.key, event.currentTarget.value);
                                 }}
                             />
                         {/if}
@@ -1301,7 +1395,10 @@
                             type="button"
                             class="hmm-button hmm-table-clear"
                             data-testid={testId === undefined ? undefined : `${testId}-clear-filter`}
-                            onclick={clearFilters}>{clearFilterLabel}</button
+                            onclick={() => {
+                                clearFilters();
+                                filtersChanged();
+                            }}>{clearFilterLabel}</button
                         >
                     {:else}
                         {emptyText}
@@ -1315,7 +1412,10 @@
                                  target for the pointer, which is what every 2.x grid row was. -->
                             <!-- svelte-ignore a11y_click_events_have_key_events -->
                             <div
-                                class="hmm-tr"
+                                class={['hmm-tr', flatRow.kind === 'row' && rowClass?.(flatRow.row)]}
+                                data-testid={flatRow.kind === 'row' && flatRow.depth === 0
+                                    ? rowTestId?.(flatRow.row)
+                                    : undefined}
                                 class:hmm-tr-even={(window_.start + index) % 2 === 1}
                                 class:hmm-tr-selected={selectedSet.has(flatRow.id)}
                                 class:hmm-tr-child={flatRow.depth > 0 && flatRow.kind === 'row'}
@@ -1464,8 +1564,13 @@
        grid reads as a table with a head rather than as a strip with a table under it. */
     .hmm-table-band {
         display: flex;
+        /* a narrow window: the count and the search go under the actions rather than out of the band */
+        flex-wrap: wrap;
         align-items: center;
-        gap: 8px;
+        gap: 4px 8px;
+        /* as tall with a plain button or a search field in it as with the 26 px toolbar buttons */
+        box-sizing: border-box;
+        min-height: 33px;
         padding: 3px 6px;
         background: var(--hmm-header-bg);
         border-bottom: 1px solid var(--hmm-border-muted);
@@ -1499,6 +1604,14 @@
 
     .hmm-table-count {
         white-space: nowrap;
+    }
+
+    /* The search over all columns: as tall as a toolbar button, and it gives way before the band wraps. */
+    .hmm-table-search {
+        flex: 0 1 14rem;
+        width: 14rem;
+        min-width: 6rem;
+        color: var(--hmm-fg);
     }
 
     .hmm-table-grid {
@@ -1675,6 +1788,11 @@
     .hmm-tf-input {
         width: 100%;
         height: 20px;
+    }
+
+    /* a list of choices in the filter row: the field's box, the text not cut by the control's own padding */
+    .hmm-tf-select {
+        padding: 0 2px;
     }
 
     .hmm-table-body {
