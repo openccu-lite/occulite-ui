@@ -283,4 +283,45 @@ describe('DataTable, its state from outside', () => {
         expect(body.scrollLeft).toBe(30);
         expect(table.querySelector<HTMLElement>('.hmm-table-head')!.style.transform).toBe('translateX(-30px)');
     });
+
+    /**
+     * Seen on a phone with a table that draws every row (`overscan`): the table was shorter than its
+     * rows, the rows squeezed the band, and the band's last line - the search and the count - lay
+     * under the column labels.
+     */
+    it.skipIf(!hasLayout)('keeps every line of its band when the table is shorter than its rows', async () => {
+        const many = Array.from({length: 60}, (_unused, index): Row => ({
+            id: String(index),
+            name: `Zeile ${String(index)}`,
+            kind: 'text',
+        }));
+        render(DataTable, {
+            props: {
+                columns,
+                getId: (row: Row) => row.id,
+                rows: many,
+                overscan: many.length,
+                searchBox: true,
+                countText: '60 Zeilen',
+                caption: 'Eine lange Überschrift der Tabelle, die eine Zeile für sich braucht',
+            },
+        });
+        const table = document.querySelector<HTMLElement>('.hmm-table')!;
+        table.style.width = '300px';
+        table.style.height = '320px';
+        await Promise.resolve();
+        const band = table.querySelector<HTMLElement>('.hmm-table-band')!;
+        const head = table.querySelector<HTMLElement>('.hmm-table-head')!;
+        // several lines, all of them inside the band, and the labels start under it
+        expect(band.getBoundingClientRect().height).toBeGreaterThan(50);
+        expect(band.scrollHeight).toBeLessThanOrEqual(band.clientHeight);
+        for (const element of band.querySelectorAll<HTMLElement>('input, .hmm-table-count, .hmm-table-caption')) {
+            expect(element.getBoundingClientRect().bottom).toBeLessThanOrEqual(band.getBoundingClientRect().bottom);
+        }
+        expect(head.getBoundingClientRect().top).toBeGreaterThanOrEqual(band.getBoundingClientRect().bottom);
+        // the rows scroll in what is left
+        const body = table.querySelector<HTMLElement>('.hmm-table-body')!;
+        expect(body.scrollHeight).toBeGreaterThan(body.clientHeight);
+        expect(body.getBoundingClientRect().bottom).toBeLessThanOrEqual(table.getBoundingClientRect().bottom);
+    });
 });

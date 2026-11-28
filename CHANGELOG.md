@@ -7,6 +7,12 @@ what and how to migrate; a patch never breaks.
 
 ## [Unreleased]
 
+### Fixed
+
+- `DataTable`: a header band of several lines (a narrow table) kept the height of fewer when the
+  table was shorter than its rows and every row was drawn (`overscan`), and its last line - the
+  search, the count - lay under the column labels. The band is never squeezed by the rows now.
+
 ## [0.2.0] - 2026-11-28
 
 ### Added

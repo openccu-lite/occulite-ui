@@ -1571,6 +1571,9 @@
         /* as tall with a plain button or a search field in it as with the 26 px toolbar buttons */
         box-sizing: border-box;
         min-height: 33px;
+        /* never squeezed by the rows: a band of several lines kept the height of fewer when the
+           table was shorter than its rows, and its last line - the search, the count - was cut off */
+        flex: none;
         padding: 3px 6px;
         background: var(--hmm-header-bg);
         border-bottom: 1px solid var(--hmm-border-muted);
