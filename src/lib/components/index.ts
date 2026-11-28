@@ -1,11 +1,13 @@
 export * from './contextMenu.js';
 export * from './dialogGeometry.js';
 export * from './multiSelect.js';
+export * from './navigation.js';
 export * from './tooltip.js';
 
 export {default as ContextMenu} from './ContextMenu.svelte';
 export {default as DataTable} from './DataTable.svelte';
 export {default as Dialog} from './Dialog.svelte';
+export {default as Header} from './Header.svelte';
 export {default as GithubLink} from './GithubLink.svelte';
 export {default as Icon} from './Icon.svelte';
 export {default as LanguageSwitch} from './LanguageSwitch.svelte';
