@@ -15,6 +15,7 @@ export {default as Loader} from './Loader.svelte';
 export {default as MultiSelect} from './MultiSelect.svelte';
 export {default as Notices} from './Notices.svelte';
 export {default as PrimaryToolbarButton} from './PrimaryToolbarButton.svelte';
+export {default as Sidebar} from './Sidebar.svelte';
 export {default as Tabs} from './Tabs.svelte';
 export {default as ThemeSwitch} from './ThemeSwitch.svelte';
 export {default as Toolbar} from './Toolbar.svelte';

@@ -7,6 +7,29 @@ what and how to migrate; a patch never breaks.
 
 ## [Unreleased]
 
+### Added
+
+- `Sidebar`: an app's navigation as a panel at the side of the page instead of the bar on top -
+  for a page that is framed under another bar. It takes the header's navigation props (`items`,
+  `active`, `onnavigate`), folds to a rail of icons (`bind:folded`) in which every entry keeps its
+  place, and below 768 px takes the rail's room only and opens over the page as a drawer.
+- `NavAction` and `actionItems`: the group that goes with a navigation - a count that leads
+  somewhere, the version, a help link - as data, so that a folded sidebar has a folded form of
+  it. `Sidebar` draws it at its foot, `Header` at its right end before the `actions` snippet.
+  `navActionKind` says what an entry is drawn as, `navMark` is the mark of an entry without an
+  icon.
+- `Tooltip` and `TooltipBubble`: `side="beside"` puts the bubble at the anchor's right instead of
+  below it (`placeTooltip` takes the side; a `TooltipAnchor` may carry its `right` edge) - for
+  entries that stand one under the other, as a folded sidebar's do.
+- `iconMenu` in `occulite-ui/icons`.
+- The kit's strings "Navigation", "Collapse navigation" and "Expand navigation".
+
+### Changed
+
+- `NavItem.icon` is `string | IconData` (it was `string`): a navigation that draws icons takes
+  the kit's icon data or an app's own. The header's tabs still show the label alone. Nothing to
+  migrate for an app that passed a string or nothing.
+
 ### Fixed
 
 - `DataTable`: a header band of several lines (a narrow table) kept the height of fewer when the

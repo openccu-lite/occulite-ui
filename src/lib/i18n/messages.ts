@@ -21,6 +21,9 @@ export const KIT_MESSAGES: Catalogue = {
     Menu: {de: 'Menü', en: 'Menu'},
     Tabs: {de: 'Reiter', en: 'Tabs'},
     Toolbar: {de: 'Werkzeugleiste', en: 'Toolbar'},
+    Navigation: {de: 'Navigation', en: 'Navigation'},
+    'Collapse navigation': {de: 'Navigation einklappen', en: 'Collapse navigation'},
+    'Expand navigation': {de: 'Navigation ausklappen', en: 'Expand navigation'},
 
     // filters and selections
     Filter: {de: 'Filter', en: 'Filter'},

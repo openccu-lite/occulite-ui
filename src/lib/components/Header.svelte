@@ -1,8 +1,11 @@
 <script lang="ts">
     import type {Snippet} from 'svelte';
 
-    import {activeNavId, navItem, type NavItem} from './navigation.js';
+    import {isIconData} from '../icons/index.js';
+    import Icon from './Icon.svelte';
+    import {activeNavId, navActionKind, navItem, type NavAction, type NavItem} from './navigation.js';
     import Tabs from './Tabs.svelte';
+    import Tooltip from './Tooltip.svelte';
 
     /**
      * The bar on top of an app: its name, its navigation as tabs, and a group of the page's own
@@ -16,7 +19,8 @@
      * width of its own.
      *
      * The navigation is data (`NavItem`), so an app can hand the same items, the same `active`
-     * and the same `onnavigate` to another navigation component.
+     * and the same `onnavigate` to another navigation component - `Sidebar` - and with
+     * `actionItems` the group at the right as well.
      */
     interface Props {
         /** The app's name, drawn as the page's `h1`. */
@@ -31,6 +35,12 @@
         onnavigate?: ((id: string, item: NavItem) => void) | undefined;
         /** The accessible name of the navigation; the kit's "Tabs" by default. */
         navLabel?: string | undefined;
+        /**
+         * The group at the right as data, drawn before `actions`: a link or a button as a control
+         * of the bar's 24 px that shows its icon - or, without one, its label - with the count
+         * after it, and a text as the bar's small muted text. The same entries are a sidebar's foot.
+         */
+        actionItems?: readonly NavAction[];
         /**
          * The group at the right: a count, the version, a help link, the theme switch. Controls
          * keep their box; an element with the class `hmm-header-text` is muted, small text that is
@@ -49,6 +59,7 @@
         active = $bindable(''),
         onnavigate = undefined,
         navLabel = undefined,
+        actionItems = [],
         actions = undefined,
         narrow = true,
         testId = undefined,
@@ -91,9 +102,42 @@
             testId={testId === undefined ? undefined : `${testId}-nav`}
         />
     {/if}
-    {#if actions}
+    {#if actions || actionItems.length > 0}
         <div class="hmm-header-actions" data-testid={testId === undefined ? undefined : `${testId}-actions`}>
-            {@render actions()}
+            {#each actionItems as action (action.id)}
+                {@const kind = navActionKind(action)}
+                {@const badge = action.badge === undefined || action.badge === '' ? '' : String(action.badge)}
+                {#if kind === 'text'}
+                    <span class="hmm-header-text" title={action.title ?? action.label} data-action={action.id}
+                        >{action.label}{badge === '' ? '' : ` (${badge})`}</span
+                    >
+                {:else}
+                    <Tooltip text={action.title ?? (action.icon === undefined ? '' : action.label)}>
+                        <!-- svelte-ignore a11y_no_static_element_interactions (a link or a button) -->
+                        <svelte:element
+                            this={kind === 'link' ? 'a' : 'button'}
+                            class="hmm-button hmm-header-action"
+                            class:hmm-header-danger={action.tone === 'danger'}
+                            type={kind === 'link' ? undefined : 'button'}
+                            href={action.href}
+                            target={action.target}
+                            rel={action.target === '_blank' ? 'noopener' : undefined}
+                            aria-label={action.icon === undefined
+                                ? undefined
+                                : badge === ''
+                                  ? action.label
+                                  : `${action.label} (${badge})`}
+                            data-action={action.id}
+                            onclick={kind === 'link' ? undefined : action.onclick}
+                        >
+                            {#if isIconData(action.icon)}<Icon icon={action.icon} />{:else}{action.icon ??
+                                    action.label}{/if}
+                            {#if badge !== ''}<span class="hmm-header-count">{badge}</span>{/if}
+                        </svelte:element>
+                    </Tooltip>
+                {/if}
+            {/each}
+            {#if actions}{@render actions()}{/if}
         </div>
     {/if}
 </header>
@@ -149,6 +193,36 @@
 
     .hmm-header-actions > :global(:not(.hmm-header-text)) {
         flex: none;
+    }
+
+    /* an entry of `actionItems`: a control of the bar's 24 px, whatever element it is */
+    .hmm-header-action {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        box-sizing: border-box;
+        min-width: 24px;
+        height: 24px;
+        min-height: 0;
+        padding: 0 6px;
+        color: var(--hmm-fg);
+        font-size: var(--hmm-font-size-small);
+        line-height: 1;
+        text-decoration: none;
+        white-space: nowrap;
+    }
+
+    .hmm-header-danger {
+        border-color: var(--hmm-error);
+        background: var(--hmm-error);
+        color: var(--hmm-bg);
+        font-weight: 600;
+    }
+
+    .hmm-header-danger:hover:not(:disabled) {
+        background: var(--hmm-error);
+        filter: brightness(1.08);
     }
 
     .hmm-header-actions > :global(.hmm-header-text) {

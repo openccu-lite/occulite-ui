@@ -7,7 +7,8 @@ import '../css/app.css';
 import {i18n} from '../i18n/i18n.svelte.js';
 import Header from './Header.svelte';
 import Harness from './HeaderHarness.test.svelte';
-import type {NavItem} from './navigation.js';
+import {iconGithub} from '../icons/index.js';
+import type {NavAction, NavItem} from './navigation.js';
 
 /**
  * The bar is homematic-manager's, in numbers (measured there and on the first page that took it
@@ -150,6 +151,55 @@ describe('Header', () => {
         expect(screen.queryByRole('heading')).toBeNull();
         expect(screen.queryByRole('tablist')).toBeNull();
         expect(screen.queryByTestId('bar-actions')).toBeNull();
+    });
+
+    it("draws the group from data: a text, a link, a button - before the page's own items", async () => {
+        const onclick = vi.fn<() => void>();
+        const actionItems: NavAction[] = [
+            {id: 'alarms', label: '2 alarms', tone: 'danger', onclick},
+            {id: 'code', label: 'Source', icon: iconGithub, badge: 4, href: 'https://example.org/', target: '_blank'},
+            {id: 'help', label: 'Help', icon: '?', href: '#help', title: 'How it works'},
+            {id: 'version', label: 'Version 1.0.0', badge: 'dev'},
+            {id: 'plain', label: 'Plain'},
+        ];
+        const own = createRawSnippet(() => ({render: () => '<button data-testid="own">own</button>'}));
+        document.body.style.margin = '0';
+        render(Header, {props: {title: 'Logic', items, active: 'programs', actionItems, actions: own, testId: 'bar'}});
+        const group = screen.getByTestId('bar-actions');
+        const at = (id: string): HTMLElement => group.querySelector<HTMLElement>(`[data-action="${id}"]`)!;
+        // a button with its label; the tone is a class, nothing else
+        expect(at('alarms').tagName).toBe('BUTTON');
+        expect(at('alarms').textContent.trim()).toBe('2 alarms');
+        expect(at('alarms').classList.contains('hmm-header-danger')).toBe(true);
+        expect(at('alarms').getAttribute('aria-label')).toBeNull();
+        await fireEvent.click(at('alarms'));
+        expect(onclick).toHaveBeenCalledTimes(1);
+        // a link with an icon: the label is its name and its tooltip, the count stands after the icon
+        expect(at('code').tagName).toBe('A');
+        expect(at('code').getAttribute('rel')).toBe('noopener');
+        expect(at('code').getAttribute('aria-label')).toBe('Source (4)');
+        expect(at('code').querySelector('svg')).toBeTruthy();
+        expect(at('code').textContent.trim()).toBe('4');
+        expect(at('code').closest('[data-tooltip]')?.getAttribute('data-tooltip')).toBe('Source');
+        expect(at('help').textContent.trim()).toBe('?');
+        expect(at('help').getAttribute('aria-label')).toBe('Help');
+        expect(at('help').getAttribute('rel')).toBeNull();
+        expect(at('help').closest('[data-tooltip]')?.getAttribute('data-tooltip')).toBe('How it works');
+        // a text is the bar's small text, cut when the line is short
+        expect(at('version').className).toContain('hmm-header-text');
+        expect(at('version').textContent).toBe('Version 1.0.0 (dev)');
+        expect(at('version').getAttribute('title')).toBe('Version 1.0.0');
+        expect(at('plain').textContent).toBe('Plain');
+        // the order: the data, then the snippet
+        expect([...group.children].at(-1)).toBe(screen.getByTestId('own'));
+        if (hasLayout) {
+            const middle = (BAR - 1) / 2;
+            for (const id of ['alarms', 'code', 'help']) {
+                expect(at(id).getBoundingClientRect().height, id).toBe(24);
+                near(box(at(id)).mid, middle, `the middle of ${id}`);
+            }
+            expect(screen.getByTestId('bar').getBoundingClientRect().height).toBe(BAR);
+        }
     });
 
     for (const theme of ['light', 'dark'] as const) {

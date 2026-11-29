@@ -140,7 +140,67 @@ the open one in view (`narrow={false}` keeps one line, for an app with a minimum
 - `actions` is the group at the right. Controls keep their box (make them 24 px tall, as
   `ThemeSwitch` and the toolbar buttons are); an element with the class `hmm-header-text` is
   small, muted text that is cut when the line is short - give it a `title`.
+- `actionItems` is the same group as data (`NavAction`, see the sidebar below), drawn before
+  `actions`: a link or a button as a 24 px control that shows its icon - or, without one, its
+  label - and its count, a text as `hmm-header-text`. An app that hands the group over as data
+  can swap the bar for the sidebar and back.
 - `activeNavId`, `navItem` and `neighbourNavItem` are the model's helpers.
+
+### The panel at the side: `Sidebar`
+
+`Sidebar` is the same navigation as a panel at the left of the page instead of a bar on top of
+it - for an app that is framed under another bar (openccu-lite's shell has its own on top) and
+would otherwise put a second one under it. It takes the header's props:
+
+```svelte
+<script lang="ts">
+  import {Sidebar, type NavAction, type NavItem} from 'occulite-ui';
+  import {iconGithub} from 'occulite-ui/icons';
+
+  const items: NavItem[] = [
+    {id: 'programs', label: t('Programs'), href: '#/programs', icon: iconPrograms},
+    {id: 'variables', label: t('System variables'), href: '#/variables', badge: alarms || undefined},
+  ];
+  const actionItems: NavAction[] = [
+    {id: 'code', label: 'GitHub', icon: iconGithub, href: repository, target: '_blank'},
+    {id: 'version', label: version},
+  ];
+  let active = $state('programs');
+  let folded = $state(false);
+</script>
+
+<div style="display: flex; height: 100%">
+  <Sidebar title="Logic" {items} bind:active onnavigate={(id) => show(id)} {actionItems} bind:folded />
+  <main style="flex: 1 1 auto; min-width: 0; overflow: auto">…</main>
+</div>
+```
+
+- **The panel** is 13rem wide (`--hmm-sidebar-width`) on the header ground with a hairline at the
+  page's side and none across it: the head is as tall as a bar (`--hmm-header-height`) and holds
+  the fold button and the name (`title`, or a `brand` snippet), the places follow one under the
+  other, the group stands on the lower edge. An entry is 32 px tall and keeps its box whether it
+  is the open place or not.
+- **A place** with an `href` is a link - a click with Ctrl, Cmd, Shift or the middle button opens
+  it in a new tab, a plain click is reported like the header's (`active`, `onnavigate`) and the
+  app navigates - one without is a button. The open place carries `aria-current="page"`. Up and
+  down walk the entries. `icon` is `IconData` (`occulite-ui/icons`, or an app's own
+  `{paths, viewBox?, mode?}`), a character, or absent: then the label's first letter is the mark.
+- **Folded** (`bind:folded`, `onfoldchange`; the app keeps the choice) the panel is a rail of
+  44 px (`--hmm-sidebar-rail`): every entry stands where it stood, the labels become tooltips
+  (beside the entry: `Tooltip`'s `side="beside"`) and accessible names, a count sits on its icon.
+- **Below 48rem** (768 px) only the rail takes room. The button on top opens the whole panel over
+  the page as a drawer - the page keeps its box - and a choice, Escape or a click beside it
+  closes it. `narrow={false}` keeps the desktop's panel at every width.
+- **`actionItems`** is the group as data, because a folded panel needs a folded form of it:
+  `NavAction` is `{id, label, icon?, badge?, href?, target?, onclick?, title?, tone?}` - with
+  `href` a link, with `onclick` a button, with neither a text (the version). Folded, each entry
+  is its icon (a link or button without one gets the label's first letter; a text without one is
+  left out). `tone: 'danger'` marks the entry that must be seen. The group grows upwards from the
+  lower edge, so an entry that comes and goes belongs first: the others keep their place.
+- **`foot`** is a snippet below the group for what data cannot say - a control of the app's own.
+  It is told `{folded}`.
+- The page beside it is the app's: a row as tall as the window (`display: flex; height: 100%`),
+  the panel, then the page with `flex: 1 1 auto; min-width: 0; overflow: auto`.
 
 ### Tables: `DataTable`
 
@@ -275,7 +335,7 @@ package that exists:
 3. Tag the commit: `git tag -a v0.1.0 -m v0.1.0 && git push origin v0.1.0`, and create the GitHub
    release with the title `v0.1.0` and the CHANGELOG section as its notes.
 4. On npmjs.com, package settings → _Trusted publishing_: add GitHub Actions with the owner
-   `hobbyquaker`, the repository `occulite-ui` and the workflow `release.yml`. Then, under
+   `openccu-lite`, the repository `occulite-ui` and the workflow `release.yml`. Then, under
    _Publishing access_, require two-factor authentication and disallow tokens.
 5. In the GitHub repository, set the Actions variable `NPM_TRUSTED_PUBLISHING` to `true`.
 
