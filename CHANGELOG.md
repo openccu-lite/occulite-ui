@@ -7,6 +7,8 @@ what and how to migrate; a patch never breaks.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-29
+
 ### Added
 
 - `Sidebar`: an app's navigation as a panel at the side of the page instead of the bar on top -
