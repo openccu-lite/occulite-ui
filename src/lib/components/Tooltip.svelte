@@ -1,7 +1,7 @@
 <script lang="ts">
     import type {Snippet} from 'svelte';
 
-    import {TOOLTIP_DELAY_MS, type TooltipAnchor} from './tooltip.js';
+    import {TOOLTIP_DELAY_MS, type TooltipAnchor, type TooltipSide} from './tooltip.js';
     import TooltipBubble from './TooltipBubble.svelte';
 
     /**
@@ -28,11 +28,13 @@
         text: string;
         /** How long the pointer has to rest before it appears. */
         delayMs?: number;
+        /** Where the bubble goes: below the anchor, or beside it at the right (a rail's entries). */
+        side?: TooltipSide;
         children: Snippet;
         testId?: string | undefined;
     }
 
-    let {text, delayMs = TOOLTIP_DELAY_MS, children, testId = undefined}: Props = $props();
+    let {text, delayMs = TOOLTIP_DELAY_MS, side = 'below', children, testId = undefined}: Props = $props();
 
     let rect = $state<TooltipAnchor | undefined>(undefined);
     let anchor = $state<HTMLElement | undefined>(undefined);
@@ -42,8 +44,8 @@
         if (text === '' || !anchor) {
             return;
         }
-        const {left, top, bottom} = anchor.getBoundingClientRect();
-        rect = {left, top, bottom};
+        const {left, top, bottom, right} = anchor.getBoundingClientRect();
+        rect = {left, top, bottom, right};
     }
 
     function schedule(): void {
@@ -94,7 +96,7 @@
 >
     {@render children()}
     {#if rect !== undefined && text !== ''}
-        <TooltipBubble {text} anchor={rect} />
+        <TooltipBubble {text} anchor={rect} {side} />
     {/if}
 </span>
 

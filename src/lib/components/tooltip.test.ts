@@ -4,6 +4,17 @@ import {TOOLTIP_MAX_WIDTH, placeTooltip} from './tooltip.js';
 
 /** The placement the toolbar's tooltip and the grid's cut-off cells share. */
 describe('placeTooltip', () => {
+    it('stands beside the anchor when asked to: at its right, in the middle of its height, inside the window', () => {
+        const window = {width: 1280, height: 800};
+        const anchor = {left: 0, top: 100, bottom: 132, right: 44};
+        expect(placeTooltip(anchor, window, 22, 'beside')).toEqual({left: 48, top: 105});
+        // near the edges it stays inside
+        expect(placeTooltip({left: 0, top: 0, bottom: 10, right: 44}, window, 22, 'beside').top).toBe(4);
+        expect(placeTooltip({left: 0, top: 780, bottom: 800, right: 44}, window, 22, 'beside').top).toBe(774);
+        // an anchor whose right edge is not known gets the bubble below it, as ever
+        expect(placeTooltip({left: 10, top: 100, bottom: 132}, window, 22, 'beside')).toEqual({left: 10, top: 136});
+    });
+
     const viewport = {width: 1280, height: 800};
 
     it('puts the bubble under the anchor, left-aligned with it', () => {

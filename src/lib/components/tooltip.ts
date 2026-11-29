@@ -19,7 +19,12 @@ export interface TooltipAnchor {
     readonly left: number;
     readonly top: number;
     readonly bottom: number;
+    /** The anchor's right edge; a bubble beside the anchor starts after it. */
+    readonly right?: number;
 }
+
+/** Where a bubble goes: below its anchor (above, near the window's lower edge), or beside it at the right. */
+export type TooltipSide = 'below' | 'beside';
 
 export interface TooltipPlacement {
     readonly left: number;
@@ -30,12 +35,23 @@ export interface TooltipPlacement {
  * Below the anchor and left-aligned with it, kept inside the window horizontally. When the bubble
  * is known to be `height` tall and would run past the bottom of the window, it goes above the
  * anchor instead - a grid row near the bottom edge is where that happens.
+ *
+ * `beside` puts it at the anchor's right, in the middle of its height and inside the window: the
+ * entries of a rail stand one under the other, and a bubble below one would lie on the next.
  */
 export function placeTooltip(
     anchor: TooltipAnchor,
     viewport: {readonly width: number; readonly height: number},
     height = 0,
+    side: TooltipSide = 'below',
 ): TooltipPlacement {
+    if (side === 'beside' && anchor.right !== undefined) {
+        const middle = anchor.top + (anchor.bottom - anchor.top - height) / 2;
+        return {
+            left: anchor.right + GAP,
+            top: Math.max(GAP, Math.min(middle, viewport.height - height - GAP)),
+        };
+    }
     const width = Math.min(TOOLTIP_MAX_WIDTH, viewport.width - 2 * GAP);
     const left = Math.max(GAP, Math.min(anchor.left, viewport.width - width - GAP));
     const below = anchor.bottom + GAP;

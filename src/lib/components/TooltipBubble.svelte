@@ -1,5 +1,5 @@
 <script lang="ts">
-    import {placeTooltip, type TooltipAnchor} from './tooltip.js';
+    import {placeTooltip, type TooltipAnchor, type TooltipSide} from './tooltip.js';
 
     /**
      * The bubble of the app's own tooltip: what `Tooltip` shows next to a toolbar
@@ -13,15 +13,19 @@
     interface Props {
         text: string;
         anchor: TooltipAnchor;
+        /** Below the anchor, or beside it at the right (a rail's entries). */
+        side?: TooltipSide;
         testId?: string | undefined;
     }
 
-    let {text, anchor, testId = undefined}: Props = $props();
+    let {text, anchor, side = 'below', testId = undefined}: Props = $props();
 
     let bubble = $state<HTMLSpanElement | undefined>(undefined);
     let height = $state(0);
 
-    const position = $derived(placeTooltip(anchor, {width: window.innerWidth, height: window.innerHeight}, height));
+    const position = $derived(
+        placeTooltip(anchor, {width: window.innerWidth, height: window.innerHeight}, height, side),
+    );
 
     $effect(() => {
         // measured again whenever the text changes, because that is what changes the height
