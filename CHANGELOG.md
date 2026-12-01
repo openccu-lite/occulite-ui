@@ -7,6 +7,8 @@ what and how to migrate; a patch never breaks.
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-01
+
 ### Fixed
 
 - `Dialog`: a dialog reopened before the browser's `close` event of the previous close arrived
