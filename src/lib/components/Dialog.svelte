@@ -150,6 +150,18 @@
         previouslyFocused = undefined;
     }
 
+    /**
+     * The native `close` event: the dialog was closed by the platform (a `method="dialog"` form)
+     * or by `close()` above. The event comes a task after the close, so a dialog that was reopened
+     * in between - `open` set to true again by the time it arrives - is open again and the event is
+     * stale: it belongs to the previous close and must not close the new one (B-1).
+     */
+    function onNativeClose(): void {
+        if (open && !element?.open) {
+            close();
+        }
+    }
+
     function viewport(): {width: number; height: number} {
         return {width: window.innerWidth, height: window.innerHeight};
     }
@@ -234,11 +246,7 @@
     data-testid={testId}
     aria-label={title === '' ? undefined : title}
     oncancel={onCancel}
-    onclose={() => {
-        if (open) {
-            close();
-        }
-    }}
+    onclose={onNativeClose}
 >
     <!-- The title bar is the drag handle. It carries no keyboard behaviour of its own, so the
          dialog's focus order is the close button and then the content, as before. -->

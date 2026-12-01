@@ -55,6 +55,28 @@ describe('Dialog', () => {
         trigger.remove();
     });
 
+    it('stays open when it is reopened before the close event of the previous close arrives', async () => {
+        // B-1: the browser fires `close` a task after `dialog.close()`; a reopen in between must not
+        // be undone by that stale event.
+        const onclose = vi.fn();
+        const {rerender} = render(Dialog, {props: {open: true, title: 'Reopen', onclose}});
+        const dialog = document.querySelector('dialog')!;
+        const closed = new Promise<void>((resolve) => dialog.addEventListener('close', () => resolve(), {once: true}));
+        screen.getByLabelText('Close').click();
+        expect(dialog.open).toBe(false);
+        await rerender({open: true, title: 'Reopen', onclose});
+        expect(dialog.open).toBe(true);
+        await closed;
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(dialog.open).toBe(true);
+        expect(onclose).toHaveBeenCalledOnce();
+
+        // a close by the platform itself (a method="dialog" form) still closes it
+        dialog.close();
+        await new Promise<void>((resolve) => dialog.addEventListener('close', () => resolve(), {once: true}));
+        expect(onclose).toHaveBeenCalledTimes(2);
+    });
+
     it('closes on ESC only when it may be closed', async () => {
         const {rerender} = render(Dialog, {props: {open: true, title: 'RPC execution', closable: false}});
         const dialog = document.querySelector('dialog');

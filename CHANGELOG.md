@@ -7,6 +7,11 @@ what and how to migrate; a patch never breaks.
 
 ## [Unreleased]
 
+### Fixed
+
+- `Dialog`: a dialog reopened before the browser's `close` event of the previous close arrived
+  stayed open; the late event closed it again.
+
 ## [0.3.0] - 2026-11-29
 
 ### Added
