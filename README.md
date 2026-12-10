@@ -202,6 +202,51 @@ would otherwise put a second one under it. It takes the header's props:
 - The page beside it is the app's: a row as tall as the window (`display: flex; height: 100%`),
   the panel, then the page with `flex: 1 1 auto; min-width: 0; overflow: auto`.
 
+### A panel beside the page: `SidePanel`
+
+`SidePanel` is a column at the side of the page that stays open while the user works in the page -
+an assistant, the details of a selection, a help text. Below 48rem it covers the window.
+
+```svelte
+<script lang="ts">
+  import {SidePanel} from 'occulite-ui';
+
+  let open = $state(false);
+  let width = $state(Number(localStorage.getItem('panel-width')) || 380);
+</script>
+
+<div style="display: flex; height: 100%">
+  <main style="flex: 1 1 auto; min-width: 0; overflow: auto">…</main>
+  <SidePanel
+    title={t('Assistant')}
+    bind:open
+    bind:width
+    onresize={(w) => localStorage.setItem('panel-width', String(w))}
+  >
+    {#snippet actions()}<button class="hmm-button">{t('New')}</button>{/snippet}
+    …the content, which scrolls…
+    {#snippet footer()}<textarea>…</textarea>{/snippet}
+  </SidePanel>
+</div>
+```
+
+- **Beside the page** it is `width` pixels wide (`minWidth` 280 and `maxWidth` 720 by default) with
+  a hairline on the page's side; `side="left"` puts it before the page. The page needs
+  `min-width: 0` to give it room. A closed panel takes no room and unmounts its content.
+- **`resizable`** (the default) makes the edge towards the page a handle (`role="separator"`): drag
+  it, or focus it and press the arrow keys (Shift for bigger steps, Home and End for the limits).
+  `bind:width` follows the drag; `onresize` is called once at its end, for the app to store it.
+- **Below 48rem** (768 px) it covers the window as a modal dialog: the focus goes into it, Tab
+  stays inside, and the focus goes back to where it was when it closes. `narrow={false}` keeps it
+  beside the page. Beside the page the focus stays where the user put it.
+- **Escape** inside it, or the close button (`closable`, its name `closeLabel`), closes it:
+  `open` turns false and `onclose` is called.
+- **The head** is as tall as a bar and holds the `title` (cut with a tooltip when it is long), the
+  `actions` snippet and the close button; the **`footer`** stays below the scrolling body. Neither
+  changes its height with the content, so the page does not move while the panel works.
+- The kit's strings "Close panel" and "Resize panel" name the controls; `label` replaces the
+  title as the accessible name.
+
 ### Tables: `DataTable`
 
 One table for every app: a header band (actions at the left, a search and a count at the right),

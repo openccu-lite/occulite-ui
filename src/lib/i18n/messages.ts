@@ -24,6 +24,8 @@ export const KIT_MESSAGES: Catalogue = {
     Navigation: {de: 'Navigation', en: 'Navigation'},
     'Collapse navigation': {de: 'Navigation einklappen', en: 'Collapse navigation'},
     'Expand navigation': {de: 'Navigation ausklappen', en: 'Expand navigation'},
+    'Close panel': {de: 'Seitenleiste schließen', en: 'Close panel'},
+    'Resize panel': {de: 'Breite der Seitenleiste ändern', en: 'Resize panel'},
 
     // filters and selections
     Filter: {de: 'Filter', en: 'Filter'},

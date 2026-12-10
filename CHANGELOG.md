@@ -7,6 +7,15 @@ what and how to migrate; a patch never breaks.
 
 ## [Unreleased]
 
+### Added
+
+- `SidePanel`: a panel beside the page that stays open while the user works in the page - an
+  assistant, details, help. Fixed or resizable width (a drag handle with keyboard support,
+  `bind:width`, `onresize`), left or right, a head with the title, the app's actions and a close
+  button, a scrolling body and a fixed footer; Escape closes it. Below 768 px it covers the window
+  as a modal dialog with the focus kept inside; `narrow={false}` keeps it beside the page.
+- The kit's strings "Close panel" and "Resize panel".
+
 ## [0.3.1] - 2026-12-01
 
 ### Fixed
