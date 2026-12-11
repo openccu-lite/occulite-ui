@@ -7,6 +7,8 @@ what and how to migrate; a patch never breaks.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-11
+
 ### Added
 
 - `SidePanel`: a panel beside the page that stays open while the user works in the page - an
