@@ -1,6 +1,6 @@
 {
   "name": "occulite-ui",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Svelte 5 UI kit with openccu-lite's look: design tokens, light and dark themes, de/en handling, DataTable, dialogs, menus, notices",
   "license": "MIT",
   "author": "Sebastian 'hobbyquaker' Raff <hobbyquaker@gmail.com>",

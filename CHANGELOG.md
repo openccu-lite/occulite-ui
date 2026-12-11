@@ -7,6 +7,8 @@ what and how to migrate; a patch never breaks.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-11
+
 ### Added
 
 - `QrScanner`: reads QR codes from a photo (over plain HTTP too) or a live camera viewfinder (in a
