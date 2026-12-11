@@ -7,6 +7,16 @@ what and how to migrate; a patch never breaks.
 
 ## [Unreleased]
 
+### Added
+
+- `QrScanner`: reads QR codes from a photo (over plain HTTP too) or a live camera viewfinder (in a
+  secure context) and hands their text to the app; single-shot or `continuous`, the app may refuse
+  a code to keep the viewfinder open. The browser's `BarcodeDetector` where it exists, jsQR
+  otherwise, loaded on the first read. Its strings in German and English.
+- `occulite-ui/qr`: `decodeQrFile`, `decodeQrSource` and `qrCameraAvailable`, the reading without
+  the component.
+- A dependency: `jsqr` (Apache-2.0), loaded only when a code is read.
+
 ## [0.4.0] - 2026-12-11
 
 ### Added

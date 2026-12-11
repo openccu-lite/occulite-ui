@@ -5,7 +5,8 @@
  *
  * Three sets: `frame` (an addon page's chrome: tabs, notices, a dialog, the loader, toolbar
  * buttons, theme and language), `table` (the frame plus the DataTable), `all` (everything the
- * barrel exports). The budget is `size-budget.json`; a set more than 10 % over its budget fails.
+ * barrel exports), and `lazy`: the largest chunk the sets load only on demand (jsQR, on the first
+ * scan of the QR scanner), which no page carries before it needs it. The budget is `size-budget.json`; a set more than 10 % over its budget fails.
  * `--update` writes the measured sizes as the new budget.
  *
  * Builds from `dist/`, so `npm run build` comes first.
@@ -56,6 +57,7 @@ rmSync(work, {recursive: true, force: true});
 mkdirSync(work, {recursive: true});
 
 const sizes = {};
+let lazy = 0;
 for (const [name, source] of Object.entries(SETS)) {
     const entry = join(work, `${name}.js`);
     writeFileSync(entry, source);
@@ -81,11 +83,18 @@ for (const [name, source] of Object.entries(SETS)) {
         const path = join(outDir, file);
         if (!statSync(path).isFile()) continue;
         const gz = gzipSync(readFileSync(path)).length;
+        if (file.endsWith('.js') && file !== `${name}.js`) {
+            // a chunk of a dynamic import: loaded when it is needed (jsQR on the first scan), not
+            // with the page - its own row, the largest of all sets
+            lazy = Math.max(lazy, gz);
+            continue;
+        }
         if (file.endsWith('.js')) js += gz;
         if (file.endsWith('.css')) css += gz;
     }
     sizes[name] = {js, css, total: js + css};
 }
+sizes.lazy = {js: lazy, css: 0, total: lazy};
 
 const budgetFile = join(root, 'size-budget.json');
 const update = process.argv.includes('--update');

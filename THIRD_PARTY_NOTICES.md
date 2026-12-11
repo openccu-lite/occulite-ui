@@ -1,6 +1,8 @@
 # Third-party notices
 
-occulite-ui is MIT licensed (see `LICENSE`). It ships no third-party code. It does contain one
+occulite-ui is MIT licensed (see `LICENSE`). It ships no third-party code; it depends on
+[jsQR](https://github.com/cozmo/jsQR) (Apache-2.0), installed as a package of its own, which the QR
+scanner loads on the first read where the browser has no `BarcodeDetector`. It does contain one
 vendored drawing:
 
 ## GitHub mark (Octicons `mark-github`)

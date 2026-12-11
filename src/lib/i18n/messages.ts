@@ -27,6 +27,36 @@ export const KIT_MESSAGES: Catalogue = {
     'Close panel': {de: 'Seitenleiste schließen', en: 'Close panel'},
     'Resize panel': {de: 'Breite der Seitenleiste ändern', en: 'Resize panel'},
 
+    // the QR scanner
+    'Photo of the code': {de: 'Foto des Codes', en: 'Photo of the code'},
+    Camera: {de: 'Kamera', en: 'Camera'},
+    'Close the camera': {de: 'Kamera schließen', en: 'Close the camera'},
+    'Reading the photo…': {de: 'Das Foto wird gelesen…', en: 'Reading the photo…'},
+    'No QR code found in the photo. Take it closer and sharper, with the whole code in the picture.': {
+        de: 'Im Foto wurde kein QR-Code gefunden. Näher und schärfer aufnehmen, mit dem ganzen Code im Bild.',
+        en: 'No QR code found in the photo. Take it closer and sharper, with the whole code in the picture.',
+    },
+    'The photo could not be read: {reason}': {
+        de: 'Das Foto ließ sich nicht lesen: {reason}',
+        en: 'The photo could not be read: {reason}',
+    },
+    'The camera could not be opened: {reason}': {
+        de: 'Die Kamera ließ sich nicht öffnen: {reason}',
+        en: 'The camera could not be opened: {reason}',
+    },
+    'The live camera needs the page over HTTPS; a photo works here.': {
+        de: 'Die Live-Kamera braucht die Seite über HTTPS; ein Foto geht auch hier.',
+        en: 'The live camera needs the page over HTTPS; a photo works here.',
+    },
+    'Hold one code after another in front of the camera.': {
+        de: 'Einen Code nach dem anderen vor die Kamera halten.',
+        en: 'Hold one code after another in front of the camera.',
+    },
+    'Hold the code in front of the camera.': {
+        de: 'Den Code vor die Kamera halten.',
+        en: 'Hold the code in front of the camera.',
+    },
+
     // filters and selections
     Filter: {de: 'Filter', en: 'Filter'},
     'Filter all columns': {de: 'Alle Spalten filtern', en: 'Filter all columns'},

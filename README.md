@@ -93,6 +93,7 @@ mount(App, {target: document.getElementById('app')!});
 | `occulite-ui/notices`                            | `NoticesStore`                                                                                        |
 | `occulite-ui/icons`                              | icons as data (`IconData`), drawn by `Icon` and the toolbar buttons                                   |
 | `occulite-ui/format`, `occulite-ui/clipboard`    | time and duration formatting; copying text                                                            |
+| `occulite-ui/qr`                                 | `decodeQrFile`, `decodeQrSource`, `qrCameraAvailable`: reading QR codes from pictures                 |
 
 Every visible text of a component is a prop; when it is absent, the component falls back to the
 kit's catalogue in the page's language, and re-renders when the language changes.
@@ -246,6 +247,42 @@ an assistant, the details of a selection, a help text. Below 48rem it covers the
   changes its height with the content, so the page does not move while the panel works.
 - The kit's strings "Close panel" and "Resize panel" name the controls; `label` replaces the
   title as the accessible name.
+
+### Reading QR codes: `QrScanner`
+
+`QrScanner` reads QR codes - a sticker, a code on a screen - and hands their text to the app. What
+the text is (a device key, a Wi-Fi network) is the app's to decide.
+
+```svelte
+<script lang="ts">
+  import {QrScanner} from 'occulite-ui';
+
+  function scanned(text: string): boolean {
+    if (!text.startsWith('EXAMPLE:')) return false; // not ours: the viewfinder stays open
+    add(text);
+    return true;
+  }
+</script>
+
+<QrScanner onresult={scanned} />
+<QrScanner continuous onresult={scanned} photoLabel={t('Photo of a sticker')} />
+```
+
+- **A photo** always works, over plain HTTP too: the photo button opens the file picker, which on a
+  phone offers the camera app; the picture is read in the browser. `capture="environment"` opens the
+  phone's camera directly (but then the gallery is out of reach).
+- **A live viewfinder** where the page is a secure context (HTTPS or localhost), which the camera
+  needs; elsewhere a line says that a photo works. A single-shot viewfinder closes when the app
+  takes a code (`onresult` answers anything but `false`); with **`continuous`** it stays open for
+  one code after another, and the same code is not reported twice within four seconds.
+- The browser's `BarcodeDetector` reads where it exists; elsewhere jsQR (a dependency of the kit),
+  loaded on the first read - a page that never scans does not load it (about 54 KB gzipped).
+- The camera button keeps its width whether it opens or closes the camera; a note below the buttons
+  says when a photo held no code or the camera could not be opened. `photoLabel`, `cameraLabel` and
+  `stopLabel` replace the kit's "Photo of the code", "Camera" and "Close the camera"; `disabled`
+  disables the buttons; `testId` names the parts (`<testId>-photo`, `-camera`, `-video`, `-note`).
+- `occulite-ui/qr` has the reading alone: `decodeQrFile(blob)` for a photo, `decodeQrSource(source,
+w, h)` for a canvas or a video frame, `qrCameraAvailable()`.
 
 ### Tables: `DataTable`
 
