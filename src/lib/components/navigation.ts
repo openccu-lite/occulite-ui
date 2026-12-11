@@ -15,6 +15,12 @@ export interface NavItem {
     /** Drawn after the label: "Service messages (9)". */
     readonly badge?: string | number;
     /**
+     * What the badge means where it is drawn as a count on the icon (a folded sidebar): `danger`
+     * paints it in the danger colour (an alarm), `attention` in the warning colour; absent, the
+     * accent. The header's tabs draw the badge as text and ignore it.
+     */
+    readonly badgeTone?: 'attention' | 'danger' | undefined;
+    /**
      * Icon data (`occulite-ui/icons`, or an app's own drawing), or a glyph or short text mark, for
      * a navigation that has room for one beside the label, or that shows nothing else when it is
      * folded - the sidebar. The header's tabs show the label alone.

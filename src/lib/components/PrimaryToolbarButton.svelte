@@ -163,9 +163,21 @@
     /* As in `ToolbarButton`: out of the hit test, so the tooltip anchor gets the pointer and the
        reason can be read. */
     .hmm-primary-button:disabled {
-        opacity: 0.45;
+        border-color: var(--hmm-border-muted);
+        background: var(--hmm-disabled-bg);
+        color: var(--hmm-disabled-fg);
         cursor: default;
         pointer-events: none;
+    }
+
+    @media (pointer: coarse) {
+        .hmm-primary-button {
+            height: var(--hmm-control-height);
+        }
+
+        .hmm-primary-compact {
+            width: var(--hmm-control-height);
+        }
     }
 
     .hmm-primary-compact {

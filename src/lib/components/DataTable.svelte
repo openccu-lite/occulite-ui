@@ -17,10 +17,13 @@
     import ContextMenu from './ContextMenu.svelte';
     import type {ContextMenuItem} from './contextMenu.js';
     import {getDataTableEnvironment} from '../table/dataTableContext.js';
-    import {ROW_HEIGHT} from '../table/metrics.js';
+    import {CARD_BREAKPOINT, CARD_ROW_HEIGHT, ROW_HEIGHT, TOUCH_ROW_HEIGHT} from '../table/metrics.js';
+    import {iconFilter} from '../icons/index.js';
+    import ToolbarButton from './ToolbarButton.svelte';
     import {
         buildRows,
         cellText,
+        droppedColumns,
         groupSpans,
         hasActiveFilter,
         isFilterable,
@@ -65,11 +68,36 @@
         subColumns?: DataTableColumn<T>[] | undefined;
         /** Row height in pixels; the virtualiser needs it to be uniform. `--hmm-row-height`. */
         rowHeight?: number;
+        /**
+         * Under a coarse pointer (a finger) the rows are at least this tall - `TOUCH_ROW_HEIGHT`,
+         * 40 px, by default. `false` keeps `rowHeight` there too. A mouse never sees it.
+         */
+        touchRowHeight?: number | false;
+        /**
+         * The row as a card: drawn instead of the cells when the table is narrower than
+         * {@link cardBelow} - a phone. The column labels and the filter row go, sub-rows are not
+         * drawn, the toolbar and the search stay; a row keeps its click, its selection and its
+         * activation. Typically two lines: the name with its switch, then what the left-out
+         * columns said ("Present, Time control · next 16:13").
+         */
+        card?: Snippet<[T, FlatRow<T>]> | undefined;
+        /** The table width in pixels below which {@link card} is used; `CARD_BREAKPOINT`, 640 px (40rem). */
+        cardBelow?: number;
+        /** The height of a card row in pixels, uniform like every row; `CARD_ROW_HEIGHT`, 56 px. */
+        cardHeight?: number;
         /** Fixed body height. Without one the body fills its parent and is measured. */
         height?: number | undefined;
         overscan?: number;
         /** Show the per-column filter row under the column labels, as the 2.x filter toolbar did. */
         columnFilterRow?: boolean;
+        /**
+         * The filter row is closed until a "Column filters" button in the header band opens it -
+         * for a short list, where a row of empty fields takes more room than it saves. The button
+         * carries a mark while a column filter is set and the row is closed.
+         */
+        filterToggle?: boolean;
+        /** Whether that row is open; bindable. */
+        filtersOpen?: boolean;
         caption?: string | undefined;
         /** What the body says when there are no rows at all. */
         emptyText?: string;
@@ -133,6 +161,12 @@
         rowClass?: ((row: T) => string | undefined) | undefined;
         /** Double click, or Enter on the focused row. */
         onactivate?: ((row: T) => void) | undefined;
+        /**
+         * A plain click anywhere on a row, outside the controls in it (a switch, a button, a link):
+         * the whole row is the target, with a pointer cursor. The row is selected as well. A click
+         * with Ctrl, Shift or Cmd only selects; Enter calls it on a table without `onactivate`.
+         */
+        onrowclick?: ((row: T, event: MouseEvent | KeyboardEvent) => void) | undefined;
         /** Right click on a row; the table has already called `preventDefault()`. */
         onrowcontextmenu?: ((row: T, event: MouseEvent) => void) | undefined;
         /**
@@ -174,9 +208,15 @@
         subRows = undefined,
         subColumns = undefined,
         rowHeight = ROW_HEIGHT,
+        touchRowHeight = TOUCH_ROW_HEIGHT,
+        card = undefined,
+        cardBelow = CARD_BREAKPOINT,
+        cardHeight = CARD_ROW_HEIGHT,
         height = undefined,
         overscan = 6,
         columnFilterRow = true,
+        filterToggle = false,
+        filtersOpen = $bindable(false),
         caption = undefined,
         emptyText = '',
         noMatchText: noMatchTextProp = undefined,
@@ -201,6 +241,7 @@
         rowTestId = undefined,
         rowClass = undefined,
         onactivate = undefined,
+        onrowclick = undefined,
         onrowcontextmenu = undefined,
         renameColumn = 'name',
         canRename = undefined,
@@ -241,19 +282,6 @@
     let headStrip = $state<HTMLDivElement | undefined>(undefined);
     let filterStrip = $state<HTMLDivElement | undefined>(undefined);
 
-    const visibleColumns = $derived(columns.filter((column) => column.hidden !== true));
-    const visibleSubColumns = $derived((subColumns ?? columns).filter((column) => column.hidden !== true));
-    const hasExpander = $derived(subRows !== undefined);
-    /**
-     * One template for the whole table. The head, the filter row, the device rows and the
-     * channel sub-grid all sit on the same tracks, so a column never moves when a device is
-     * expanded and the sub-grid stands under the columns it belongs to.
-     *
-     * The layout - which column sits on which track - does not depend on the widths, so a drag
-     * never re-runs anything in a cell; only the template below changes.
-     */
-    const layout = $derived(tableLayout(columns, subColumns, hasExpander));
-
     /** The widths the user gave this table and kept. */
     let localWidths = $state.raw<ColumnWidths>({});
     /** The same for the columns only the sub-grid has, when there is no store for them. */
@@ -268,6 +296,79 @@
         const store = environment?.columnWidths;
         return subTableId === undefined || store === undefined ? localSubWidths : store.widths(subTableId);
     });
+    /** The width of the body without its scroll bar, and of the whole table; 0 until measured. */
+    let bodyWidth = $state(0);
+    let tableWidth = $state(0);
+    /** A finger rather than a mouse: `(pointer: coarse)`. */
+    let coarse = $state(false);
+
+    $effect(() => {
+        const query = window.matchMedia('(pointer: coarse)');
+        const follow = (): void => {
+            coarse = query.matches;
+        };
+        follow();
+        query.addEventListener('change', follow);
+        return () => {
+            query.removeEventListener('change', follow);
+        };
+    });
+
+    $effect(() => {
+        const element = root;
+        if (!element) {
+            return;
+        }
+        const measure = (): void => {
+            tableWidth = element.getBoundingClientRect().width;
+        };
+        measure();
+        const observer = new ResizeObserver(measure);
+        observer.observe(element);
+        return () => {
+            observer.disconnect();
+        };
+    });
+
+    /** The rows are cards: the table is narrower than `cardBelow` and has a card to draw. */
+    const cardMode = $derived(card !== undefined && tableWidth > 0 && tableWidth < cardBelow);
+    /**
+     * The height every row is drawn at - the virtualiser's unit: a card's, a finger's at least, or
+     * the table's own.
+     */
+    const lineHeight = $derived(
+        cardMode ? cardHeight : coarse && touchRowHeight !== false ? Math.max(rowHeight, touchRowHeight) : rowHeight,
+    );
+
+    /** The columns a narrow table leaves out (`priority`); none in the card form, which draws no cells. */
+    const dropped = $derived(
+        cardMode
+            ? new Set<string>()
+            : droppedColumns(columns, bodyWidth, {expander: subRows !== undefined, widths: storedWidths}),
+    );
+
+    /** The columns as drawn: a left-out one is hidden, so the layout, the head and the rows skip it alike. */
+    function withoutDropped(list: DataTableColumn<T>[]): DataTableColumn<T>[] {
+        return dropped.size === 0
+            ? list
+            : list.map((column) => (dropped.has(column.key) ? {...column, hidden: true} : column));
+    }
+
+    const shownColumns = $derived(withoutDropped(columns));
+    const shownSubColumns = $derived(subColumns === undefined ? undefined : withoutDropped(subColumns));
+    const visibleColumns = $derived(shownColumns.filter((column) => column.hidden !== true));
+    const visibleSubColumns = $derived((shownSubColumns ?? shownColumns).filter((column) => column.hidden !== true));
+    const hasExpander = $derived(subRows !== undefined);
+    /**
+     * One template for the whole table. The head, the filter row, the device rows and the
+     * channel sub-grid all sit on the same tracks, so a column never moves when a device is
+     * expanded and the sub-grid stands under the columns it belongs to.
+     *
+     * The layout - which column sits on which track - does not depend on the widths, so a drag
+     * never re-runs anything in a cell; only the template below changes.
+     */
+    const layout = $derived(tableLayout(shownColumns, shownSubColumns, hasExpander));
+
     const hasUserWidths = $derived(Object.keys(storedWidths).length > 0);
     const hasSubWidths = $derived(Object.keys(storedSubWidths).length > 0);
     /**
@@ -292,15 +393,25 @@
         const widths = layoutWidths(layout, storedWidths, storedSubWidths);
         return sizedTemplate(layout, draft === undefined ? widths : {...widths, [draft.key]: draft.width});
     });
-    const spans = $derived(groupSpans(columnGroups ?? [], columns, layout));
+    const spans = $derived(groupSpans(columnGroups ?? [], shownColumns, layout));
     const expandedSet = $derived(new Set(expanded));
+    /** The "Column filters" button: asked for, and there is a filter row it could open. */
+    const showFilterToggle = $derived(filterToggle && columnFilterRow && !cardMode);
+    /** The filter row is drawn: always, or opened by that button - never on cards. */
+    const showFilterRow = $derived(columnFilterRow && !cardMode && (!filterToggle || filtersOpen));
+    const columnFilterSet = $derived(Object.values(columnFilters).some((value) => value !== ''));
     /**
      * One header band per table: the actions and the filter
      * box on the left, what the tab has to say and the row count on the right, the column labels in
      * the row underneath. It is part of the head, so it stays put while the body scrolls.
      */
     const hasBand = $derived(
-        caption !== undefined || toolbar !== undefined || status !== undefined || countText !== undefined || searchBox,
+        caption !== undefined ||
+            toolbar !== undefined ||
+            status !== undefined ||
+            countText !== undefined ||
+            searchBox ||
+            showFilterToggle,
     );
     const selectedSet = $derived(new Set(selected));
 
@@ -310,7 +421,8 @@
             columns,
             getId,
             children: subRows,
-            expanded: expandedSet,
+            // the cards draw no sub-rows
+            expanded: cardMode ? new Set<string>() : expandedSet,
             globalFilter: filter,
             columnFilters,
             sort,
@@ -321,7 +433,7 @@
     );
 
     const bodyHeight = $derived(height ?? measuredHeight);
-    const window_ = $derived(visibleWindow(flat.length, scrollTop, bodyHeight, rowHeight, overscan));
+    const window_ = $derived(visibleWindow(flat.length, scrollTop, bodyHeight, lineHeight, overscan));
     const windowRows = $derived(flat.slice(window_.start, window_.end));
 
     const filterActive = $derived(hasActiveFilter(filter, columnFilters));
@@ -388,6 +500,7 @@
             if (height === undefined) {
                 measuredHeight = element.clientHeight;
             }
+            bodyWidth = element.clientWidth;
             gutter = element.offsetWidth - element.clientWidth;
         };
         measure();
@@ -446,7 +559,11 @@
     }
 
     function onRowClick(row: FlatRow<T>, event: MouseEvent): void {
+        const modified = event.ctrlKey || event.metaKey || event.shiftKey;
         selectRow(row, {ctrl: event.ctrlKey || event.metaKey, shift: event.shiftKey});
+        if (onrowclick !== undefined && row.kind === 'row' && !modified && !fromControl(event)) {
+            onrowclick(row.row, event);
+        }
     }
 
     function onRowContextMenu(row: FlatRow<T>, event: MouseEvent): void {
@@ -563,12 +680,12 @@
         if (!element) {
             return;
         }
-        const top = focusIndex * rowHeight;
+        const top = focusIndex * lineHeight;
         const view = bodyHeight === 0 ? element.clientHeight : bodyHeight;
         if (top < element.scrollTop) {
             element.scrollTop = top;
-        } else if (top + rowHeight > element.scrollTop + view) {
-            element.scrollTop = top + rowHeight - view;
+        } else if (top + lineHeight > element.scrollTop + view) {
+            element.scrollTop = top + lineHeight - view;
         }
     }
 
@@ -628,6 +745,9 @@
                 if (row && onactivate) {
                     event.preventDefault();
                     onactivate(row.row);
+                } else if (row?.kind === 'row' && onrowclick) {
+                    event.preventDefault();
+                    onrowclick(row.row, event);
                 } else {
                     renameByKey(row, event);
                 }
@@ -1206,6 +1326,17 @@
                 </div>
             {/if}
             <div class="hmm-table-trailing">
+                {#if showFilterToggle}
+                    <span class="hmm-table-filter-toggle" class:hmm-table-filter-set={columnFilterSet && !filtersOpen}>
+                        <ToolbarButton
+                            title={t('Column filters')}
+                            icon={iconFilter}
+                            pressed={filtersOpen}
+                            testId={testId === undefined ? undefined : `${testId}-filter-toggle`}
+                            onclick={() => (filtersOpen = !filtersOpen)}
+                        />
+                    </span>
+                {/if}
                 {#if searchBox}
                     <input
                         class="hmm-input hmm-table-search"
@@ -1236,6 +1367,8 @@
     <div
         class="hmm-table-grid"
         class:hmm-table-resizing={resizingKey !== undefined}
+        class:hmm-table-clickable={onrowclick !== undefined}
+        class:hmm-table-cards={cardMode}
         role="grid"
         aria-rowcount={flat.length}
         aria-colcount={visibleColumns.length}
@@ -1251,7 +1384,7 @@
         onfocusin={onGridFocusIn}
         onfocusout={onGridFocusOut}
     >
-        {#if spans.length > 0}
+        {#if spans.length > 0 && !cardMode}
             <!-- The 2.x Funk grid's second header row: one cell per interface over its columns. -->
             <div class="hmm-table-groups" role="row" bind:this={groupStrip}>
                 {#each spans as span (span.key)}
@@ -1271,7 +1404,7 @@
             </div>
         {/if}
 
-        <div class="hmm-table-head" role="row" bind:this={headStrip}>
+        <div class="hmm-table-head" role="row" bind:this={headStrip} hidden={cardMode}>
             {#if hasExpander}<div class="hmm-th hmm-th-expander" role="columnheader"></div>{/if}
             {#each visibleColumns as column (column.key)}
                 <!--
@@ -1344,7 +1477,7 @@
             {/each}
         </div>
 
-        {#if columnFilterRow}
+        {#if showFilterRow}
             <div class="hmm-table-filters" bind:this={filterStrip}>
                 {#if hasExpander}<div class="hmm-tf-spacer"></div>{/if}
                 {#each visibleColumns as column (column.key)}
@@ -1405,8 +1538,8 @@
                     {/if}
                 </div>
             {:else}
-                <div class="hmm-table-spacer" style:height={`${flat.length * rowHeight}px`}>
-                    <div class="hmm-table-rows" style:transform={`translateY(${window_.start * rowHeight}px)`}>
+                <div class="hmm-table-spacer" style:height={`${flat.length * lineHeight}px`}>
+                    <div class="hmm-table-rows" style:transform={`translateY(${window_.start * lineHeight}px)`}>
                         {#each windowRows as flatRow, index (flatRow.key)}
                             <!-- The grid itself carries the keyboard handling; a row is a plain
                                  target for the pointer, which is what every 2.x grid row was. -->
@@ -1425,87 +1558,96 @@
                                 aria-selected={flatRow.kind === 'header' ? undefined : selectedSet.has(flatRow.id)}
                                 data-row-id={flatRow.id}
                                 data-row-kind={flatRow.kind}
-                                style:height={`${rowHeight}px`}
+                                class:hmm-tr-card={cardMode}
+                                style:height={`${lineHeight}px`}
                                 onclick={(event) => onRowClick(flatRow, event)}
                                 ondblclick={(event) => onRowDblClick(flatRow, event)}
                                 oncontextmenu={(event) => onRowContextMenu(flatRow, event)}
                             >
-                                {#if hasExpander}
-                                    <div class="hmm-td hmm-td-expander">
-                                        {#if flatRow.hasChildren}
-                                            <button
-                                                type="button"
-                                                class="hmm-expander"
-                                                aria-expanded={flatRow.expanded}
-                                                aria-label={flatRow.expanded ? t('Collapse row') : t('Expand row')}
-                                                onclick={(event) => {
-                                                    event.stopPropagation();
-                                                    toggleExpanded(flatRow.id);
-                                                }}>{flatRow.expanded ? '−' : '+'}</button
-                                            >
-                                        {/if}
+                                {#if cardMode && card}
+                                    <div class="hmm-td hmm-td-card" role="gridcell">
+                                        {@render card(flatRow.row, flatRow)}
                                     </div>
-                                {/if}
-                                {#each flatRow.depth > 0 ? visibleSubColumns : visibleColumns as column (column.key)}
-                                    <div
-                                        class="hmm-td"
-                                        class:hmm-td-fixed={column.fixed === true}
-                                        class:hmm-td-copy={column.copy !== undefined && flatRow.kind === 'row'}
-                                        class:hmm-mono={column.mono === true && flatRow.kind === 'row'}
-                                        role="gridcell"
-                                        data-column-key={column.key}
-                                        style:grid-column={layout.track[column.key]}
-                                        style:text-align={column.align ?? 'left'}
-                                    >
-                                        {#if flatRow.kind === 'header'}
-                                            {column.label}
-                                            {#if subKeys.has(column.key) && isResizable(column)}
-                                                {@render resizeHandle(
-                                                    column,
-                                                    testId === undefined
-                                                        ? undefined
-                                                        : `${testId}-sub-resize-${column.key}`,
-                                                )}
+                                {:else}
+                                    {#if hasExpander}
+                                        <div class="hmm-td hmm-td-expander">
+                                            {#if flatRow.hasChildren}
+                                                <button
+                                                    type="button"
+                                                    class="hmm-expander"
+                                                    aria-expanded={flatRow.expanded}
+                                                    aria-label={flatRow.expanded ? t('Collapse row') : t('Expand row')}
+                                                    onclick={(event) => {
+                                                        event.stopPropagation();
+                                                        toggleExpanded(flatRow.id);
+                                                    }}>{flatRow.expanded ? '−' : '+'}</button
+                                                >
                                             {/if}
-                                        {:else if cell}
-                                            {@render cell(flatRow.row, column, flatRow)}
-                                        {:else}
-                                            {cellText(flatRow.row, column)}
-                                        {/if}
-                                        {#if column.copy !== undefined && flatRow.kind === 'row' && cellText(flatRow.row, column) !== ''}
-                                            {@const copyId = copyKey(flatRow, column)}
-                                            <!--
+                                        </div>
+                                    {/if}
+                                    {#each flatRow.depth > 0 ? visibleSubColumns : visibleColumns as column (column.key)}
+                                        <div
+                                            class="hmm-td"
+                                            class:hmm-td-fixed={column.fixed === true}
+                                            class:hmm-td-copy={column.copy !== undefined && flatRow.kind === 'row'}
+                                            class:hmm-mono={column.mono === true && flatRow.kind === 'row'}
+                                            role="gridcell"
+                                            data-column-key={column.key}
+                                            style:grid-column={layout.track[column.key]}
+                                            style:text-align={column.align ?? 'left'}
+                                        >
+                                            {#if flatRow.kind === 'header'}
+                                                {column.label}
+                                                {#if subKeys.has(column.key) && isResizable(column)}
+                                                    {@render resizeHandle(
+                                                        column,
+                                                        testId === undefined
+                                                            ? undefined
+                                                            : `${testId}-sub-resize-${column.key}`,
+                                                    )}
+                                                {/if}
+                                            {:else if cell}
+                                                {@render cell(flatRow.row, column, flatRow)}
+                                            {:else}
+                                                {cellText(flatRow.row, column)}
+                                            {/if}
+                                            {#if column.copy !== undefined && flatRow.kind === 'row' && cellText(flatRow.row, column) !== ''}
+                                                {@const copyId = copyKey(flatRow, column)}
+                                                <!--
                                                 Over the end of the text, not beside it - the column keeps
                                                 its width and the cut-off tooltip its measurement, and
                                                 `data-measure-skip` keeps it out of a fit. An icon without text, so
                                                 the tooltip and a cell's text content stay the value alone. Only
                                                 the buttons of the row the keyboard is on are tab stops.
                                             -->
-                                            <button
-                                                type="button"
-                                                class="hmm-copy"
-                                                class:hmm-copy-shown={copied?.key === copyId}
-                                                tabindex={window_.start + index === focusIndex ? 0 : -1}
-                                                aria-label={column.copy === 'name' ? t('Copy name') : t('Copy address')}
-                                                data-measure-skip
-                                                onclick={(event) => void copyCell(event, flatRow, column)}
-                                                ondblclick={(event) => {
-                                                    // two clicks copy twice; the row neither activates nor renames
-                                                    event.stopPropagation();
-                                                }}
-                                            >
-                                                <svg class="hmm-copy-icon" viewBox="0 0 10 10" aria-hidden="true">
-                                                    {#if copied?.key === copyId && copied.ok}
-                                                        <path d="M1.5 5.2 4 7.7 8.5 2.3" />
-                                                    {:else}
-                                                        <rect x="3.5" y="3.5" width="5.5" height="5.5" rx="1" />
-                                                        <path d="M6.5 1.5h-4a1 1 0 0 0-1 1v4" />
-                                                    {/if}
-                                                </svg>
-                                            </button>
-                                        {/if}
-                                    </div>
-                                {/each}
+                                                <button
+                                                    type="button"
+                                                    class="hmm-copy"
+                                                    class:hmm-copy-shown={copied?.key === copyId}
+                                                    tabindex={window_.start + index === focusIndex ? 0 : -1}
+                                                    aria-label={column.copy === 'name'
+                                                        ? t('Copy name')
+                                                        : t('Copy address')}
+                                                    data-measure-skip
+                                                    onclick={(event) => void copyCell(event, flatRow, column)}
+                                                    ondblclick={(event) => {
+                                                        // two clicks copy twice; the row neither activates nor renames
+                                                        event.stopPropagation();
+                                                    }}
+                                                >
+                                                    <svg class="hmm-copy-icon" viewBox="0 0 10 10" aria-hidden="true">
+                                                        {#if copied?.key === copyId && copied.ok}
+                                                            <path d="M1.5 5.2 4 7.7 8.5 2.3" />
+                                                        {:else}
+                                                            <rect x="3.5" y="3.5" width="5.5" height="5.5" rx="1" />
+                                                            <path d="M6.5 1.5h-4a1 1 0 0 0-1 1v4" />
+                                                        {/if}
+                                                    </svg>
+                                                </button>
+                                            {/if}
+                                        </div>
+                                    {/each}
+                                {/if}
                             </div>
                         {/each}
                     </div>
@@ -1983,6 +2125,63 @@
         gap: 8px;
         padding: 8px;
         color: var(--hmm-fg-muted);
+    }
+
+    /* A row that opens something: the whole row is the target. A sub-grid's label row is not. */
+    .hmm-table-clickable .hmm-tr:not(.hmm-tr-subhead) {
+        cursor: pointer;
+    }
+
+    /* The card form: one cell over the row's whole width, the app's two lines in it. */
+    .hmm-table-cards .hmm-table-rows {
+        min-width: 0;
+    }
+
+    .hmm-tr-card {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .hmm-td-card {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 2px;
+        box-sizing: border-box;
+        height: 100%;
+        padding: 4px 10px;
+        white-space: normal;
+    }
+
+    /* The column filters' button: a mark while a filter is set and the row is closed. */
+    .hmm-table-filter-toggle {
+        position: relative;
+        display: inline-flex;
+    }
+
+    .hmm-table-filter-set::after {
+        content: '';
+        position: absolute;
+        top: 3px;
+        right: 3px;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--hmm-accent);
+        pointer-events: none;
+    }
+
+    /*
+     * A finger: the labels and the filter fields as large as the other controls (the rows follow
+     * `touchRowHeight`). A mouse keeps the dense head.
+     */
+    @media (pointer: coarse) {
+        .hmm-th {
+            padding-block: 12px;
+        }
+
+        .hmm-tf-input {
+            height: var(--hmm-control-height);
+        }
     }
 
     .hmm-table-clear {

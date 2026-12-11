@@ -86,9 +86,17 @@
      * appear. Taking it out of the hit test hands the pointer to the anchor.
      */
     .hmm-toolbar-button:disabled {
-        opacity: 0.4;
+        color: var(--hmm-disabled-fg);
         cursor: default;
         pointer-events: none;
+    }
+
+    /* A finger: as tall as the other controls under a coarse pointer. */
+    @media (pointer: coarse) {
+        .hmm-toolbar-button {
+            width: var(--hmm-control-height);
+            height: var(--hmm-control-height);
+        }
     }
 
     /* While the action runs the icon turns, so a refresh that takes a second is

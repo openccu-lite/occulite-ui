@@ -1,7 +1,7 @@
 import {fireEvent, render, screen} from '@testing-library/svelte';
 import {createRawSnippet, flushSync} from 'svelte';
 import {afterEach, describe, expect, it, vi} from 'vitest';
-import {page} from 'vitest/browser';
+import {cdp, page} from 'vitest/browser';
 
 import '../css/app.css';
 import {i18n} from '../i18n/i18n.svelte.js';
@@ -388,5 +388,43 @@ describe('Sidebar', () => {
         flushSync();
         expect(box(screen.getByTestId('side')).w).toBe(PANEL);
         expect(entries()[0]?.h).toBe(ENTRY);
+    });
+});
+
+describe('Sidebar with the parts of 0.6.0', () => {
+    it('paints a folded count by its tone, and colours an unfolded one alike', async () => {
+        const toned: NavItem[] = [
+            {id: 'alarms', label: 'Alarms', icon: '!', badge: 2, badgeTone: 'danger'},
+            {id: 'runs', label: 'Runs', icon: 'R', badge: 1, badgeTone: 'attention'},
+            {id: 'plain', label: 'Plain', icon: 'P', badge: 5},
+        ];
+        const view = render(Sidebar, {props: {items: toned, folded: true, narrow: false, testId: 'side'}});
+        const dot = (id: string): HTMLElement => entry(id).querySelector<HTMLElement>('.hmm-sidebar-dot')!;
+        expect(dot('alarms').classList.contains('hmm-sidebar-dot-danger')).toBe(true);
+        expect(dot('runs').classList.contains('hmm-sidebar-dot-attention')).toBe(true);
+        expect(dot('plain').className).not.toContain('hmm-sidebar-dot-');
+        if (hasLayout) {
+            expect(getComputedStyle(dot('alarms')).backgroundColor).toBe(computed('var(--hmm-danger-bg)'));
+            expect(getComputedStyle(dot('plain')).backgroundColor).toBe(computed('var(--hmm-accent)'));
+        }
+        await view.rerender({items: toned, folded: false, narrow: false, testId: 'side'});
+        const badge = entry('alarms').querySelector<HTMLElement>('.hmm-sidebar-badge')!;
+        expect(badge.classList.contains('hmm-sidebar-badge-danger')).toBe(true);
+    });
+
+    it.skipIf(!hasLayout)('makes every entry 40 px tall under a finger, at any width', async () => {
+        await page.viewport(1280, 800);
+        const session = cdp();
+        await session.send('Emulation.setTouchEmulationEnabled', {enabled: true, maxTouchPoints: 1});
+        try {
+            await new Promise((resolve) => requestAnimationFrame(resolve));
+            render(Sidebar, {props: {items, actionItems, narrow: true, testId: 'side'}});
+            for (const item of items) {
+                expect(entry(item.id).getBoundingClientRect().height, item.id).toBe(40);
+            }
+            expect(toggle().getBoundingClientRect().height).toBe(36);
+        } finally {
+            await session.send('Emulation.setTouchEmulationEnabled', {enabled: false});
+        }
     });
 });

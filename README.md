@@ -92,7 +92,7 @@ mount(App, {target: document.getElementById('app')!});
 | `occulite-ui/dialog`                             | `Dialog` and its geometry helpers                                                                     |
 | `occulite-ui/notices`                            | `NoticesStore`                                                                                        |
 | `occulite-ui/icons`                              | icons as data (`IconData`), drawn by `Icon` and the toolbar buttons                                   |
-| `occulite-ui/format`, `occulite-ui/clipboard`    | time and duration formatting; copying text                                                            |
+| `occulite-ui/format`, `occulite-ui/clipboard`    | time, stamp and duration formatting (`formatShortStamp`, `formatFullStamp`); copying text             |
 | `occulite-ui/qr`                                 | `decodeQrFile`, `decodeQrSource`, `qrCameraAvailable`: reading QR codes from pictures                 |
 
 Every visible text of a component is a prop; when it is absent, the component falls back to the
@@ -100,6 +100,61 @@ kit's catalogue in the page's language, and re-renders when the language changes
 
 A denser app sets `--hmm-row-height` to another height (26 px, say) and passes the same number to
 `DataTable`'s `rowHeight`: the virtualiser needs it as a number.
+
+### Under a finger: `pointer: coarse`
+
+With a mouse the controls are the desktop's dense 24 px. Under a coarse pointer - a phone, a
+tablet - the kit makes them what a thumb hits, and nothing else changes:
+
+| Token                  | Mouse | Finger | Drawn by                                                                    |
+| ---------------------- | ----- | ------ | --------------------------------------------------------------------------- |
+| `--hmm-control-height` | 24 px | 36 px  | `.hmm-button`, `.hmm-input`, `.hmm-select`, the toolbar buttons, the header |
+| `--hmm-check-size`     | 13 px | 20 px  | every check box and radio button (`base.css`)                               |
+| `--hmm-target-size`    | 24 px | 40 px  | the hit area of icon-sized controls: `HelpLink`, a notice's close button    |
+
+`DataTable` draws its rows at least `touchRowHeight` (40 px) tall there and its labels and filter
+fields as large as the controls; `Sidebar`'s entries and the menu entries are 40 px. An app's own
+controls follow by using the tokens (`min-height: var(--hmm-control-height)`) or the same media
+query.
+
+### Buttons
+
+`.hmm-button` is the plain button; `.hmm-button-primary` adds the accent of a page's main action,
+`.hmm-button-danger` the red of a destructive one (dark text on a light red in the dark theme, so
+it stays legible). A disabled button keeps its box, gets `--hmm-disabled-fg` on
+`--hmm-disabled-bg` (at least 3 : 1, in both themes) and leaves the hit test to its parent: wrap it
+in a `Tooltip` that says why it is disabled - `ToolbarButton` and `PrimaryToolbarButton` take the
+reason as `reason`.
+
+```svelte
+<Tooltip text={inUse ? t('Used by {n} programs', {n}) : ''}>
+  <button class="hmm-button hmm-button-danger" disabled={inUse} onclick={remove}>{t('Delete')}</button>
+</Tooltip>
+```
+
+### Small parts: `HelpLink`, `Badge`, `InlineNotice`, `TimeStamp`, icons
+
+- **`HelpLink`** - the "?" after a heading: `<HelpLink href={docs + '#conditions'} label="Help:
+Conditions" />`. One size in any text (a 20 px drawing, a 24 px hit area that does not grow the
+  line); a link to a new tab, or a button with `onclick` and no `href`. Put it directly after the
+  heading it explains, one per section.
+- **`Badge`** - `kind="status"` for a state (a tinted ground, coloured text, by `tone`: `neutral`,
+  `info`, `ok`, `attention`, `error`), `kind="tag"` for a label (a type, a kind, a channel letter;
+  grey, no border), `kind="count"` for a number. A badge whose text changes with a state gets a
+  `width` and keeps that box; a longer text is cut and whole in the tooltip.
+- **`InlineNotice`** - one notice in the page for every message: `kind` `info`, `attention`
+  (nothing failed, but look) or `error` (announced at once), a `title`, the `message` or
+  children, an optional action (`actionLabel` + `onaction`: "Retry", "Back to the list") and an
+  optional close button (`ondismiss`). Say what happened and what the user can do, never the raw
+  exception. The toasts at the window's edge stay `Notices`.
+- **`TimeStamp`** - `<TimeStamp value={run.time} />`: as short as the day allows (today the time
+  alone, yesterday and tomorrow by name, another day of the year day and month with the time,
+  another year the short date), the full stamp in its tooltip. `formatShortStamp` and
+  `formatFullStamp` in `occulite-ui/format` are the same without the element.
+- **Icons** in `occulite-ui/icons`, line drawings that take the control's colour: `iconTrigger`
+  (starts something), `iconCheckOnly` (only checked), `iconDrag`, `iconUp`, `iconDown`,
+  `iconRemove`, `iconMore`, `iconBack` ("← Programs"), `iconHelp`, `iconInfo`, `iconAttention`,
+  `iconError`, `iconFilter` - instead of font characters, which differ per platform.
 
 ### The bar on top: `Header`
 
@@ -145,6 +200,8 @@ the open one in view (`narrow={false}` keeps one line, for an app with a minimum
   `actions`: a link or a button as a 24 px control that shows its icon - or, without one, its
   label - and its count, a text as `hmm-header-text`. An app that hands the group over as data
   can swap the bar for the sidebar and back.
+- When the tabs do not fit, they scroll in their strip, the open one is brought into view, and a
+  fade at the cut edge says there is more.
 - `activeNavId`, `navItem` and `neighbourNavItem` are the model's helpers.
 
 ### The panel at the side: `Sidebar`
@@ -188,7 +245,11 @@ would otherwise put a second one under it. It takes the header's props:
   `{paths, viewBox?, mode?}`), a character, or absent: then the label's first letter is the mark.
 - **Folded** (`bind:folded`, `onfoldchange`; the app keeps the choice) the panel is a rail of
   44 px (`--hmm-sidebar-rail`): every entry stands where it stood, the labels become tooltips
-  (beside the entry: `Tooltip`'s `side="beside"`) and accessible names, a count sits on its icon.
+  (beside the entry: `Tooltip`'s `side="beside"`) and accessible names, a count sits on its icon -
+  in the accent, or by the item's `badgeTone` (`'danger'` for an alarm, `'attention'`).
+- **Under a finger** (`pointer: coarse`) every entry is 40 px tall at any width. A help link in
+  the foot is an entry like any other: `{id: 'help', label: t('Help'), icon: iconHelp, href,
+target: '_blank'}`.
 - **Below 48rem** (768 px) only the rail takes room. The button on top opens the whole panel over
   the page as a drawer - the page keeps its box - and a choice, Escape or a click beside it
   closes it. `narrow={false}` keeps the desktop's panel at every width.
@@ -357,6 +418,16 @@ inside the table and the head follows; the page never does.
 - **Cells.** Without a `cell` snippet a cell is the column's text; with one the app draws it - a
   pill, a field, buttons - and `value` stays what is sorted, searched and filtered. `rowTestId`
   and `rowClass` put a test id and the app's own classes on a row.
+- **Narrow tables.** A column with a `priority` gives way when the columns' minimum widths do not
+  fit: the highest number first, a column without one never - instead of the body scrolling
+  sideways. Its text still counts for the search. With a `card` snippet the rows are cards below
+  `cardBelow` (640 px, 40rem, measured on the table): the snippet draws the row in
+  `cardHeight` (56 px), typically two lines; the labels, the filter row and sub-rows go, the
+  band stays. `filterToggle` puts the filter row behind a "Column filters" button in the band
+  (`bind:filtersOpen`), marked while a filter is set and the row is closed.
+- **The row as a target.** `onrowclick` makes a plain click anywhere on a row - outside the
+  controls in it - open it, with a pointer cursor; Enter does the same on a table without
+  `onactivate`.
 - **More.** Sub-rows with columns of their own, selection (click, ctrl, shift), a context menu,
   renaming, a copy button per column, resizable columns kept by `setDataTableEnvironment`, column
   groups: see the props of `DataTable.svelte` and `occulite-ui/table`.

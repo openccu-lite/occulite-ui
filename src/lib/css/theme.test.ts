@@ -48,6 +48,21 @@ const MEANINGFUL_TOKENS = [
     '--hmm-backdrop',
     '--hmm-shadow-menu',
     '--hmm-shadow-toast',
+    // the tinted grounds and their ink (badges, inline notices), the danger and the disabled faces
+    '--hmm-info-bg',
+    '--hmm-info-ink',
+    '--hmm-ok-bg',
+    '--hmm-ok-ink',
+    '--hmm-warn-bg',
+    '--hmm-warn-ink',
+    '--hmm-error-bg',
+    '--hmm-error-ink',
+    '--hmm-tag-bg',
+    '--hmm-tag-fg',
+    '--hmm-danger-bg',
+    '--hmm-danger-fg',
+    '--hmm-disabled-bg',
+    '--hmm-disabled-fg',
 ];
 
 function block(css: string, selector: string): string {
@@ -126,10 +141,28 @@ describe('the theme tokens', () => {
         expect(appCss).toMatch(/@import '\.\/tokens\.css';\s*@import '\.\/base\.css';/);
     });
 
-    it('keeps tokens.css to custom properties: no rule outside the three blocks', () => {
+    it('keeps tokens.css to custom properties: no rule outside the four blocks', () => {
         const withoutComments = tokensCss.replace(/\/\*[\s\S]*?\*\//g, '');
         const selectors = [...withoutComments.matchAll(/^([^\s{}][^{]*)\{/gm)].map((m) => m[1]!.trim());
-        expect(selectors).toEqual([':root', '@media (prefers-color-scheme: dark)', ":root[data-theme='dark']"]);
+        expect(selectors).toEqual([
+            ':root',
+            '@media (prefers-color-scheme: dark)',
+            ":root[data-theme='dark']",
+            '@media (pointer: coarse)',
+        ]);
+    });
+
+    /** A finger gets larger controls; the desktop keeps its dense ones; no colour changes with the pointer. */
+    it('grows the control metrics under a coarse pointer, and only those', () => {
+        const coarse = block(tokensCss, '@media (pointer: coarse) {\n    :root');
+        expect(tokenValue(lightBlock, '--hmm-control-height')).toBe('24px');
+        expect(tokenValue(lightBlock, '--hmm-check-size')).toBe('13px');
+        expect(tokenValue(lightBlock, '--hmm-target-size')).toBe('24px');
+        expect(tokenValue(coarse, '--hmm-control-height')).toBe('36px');
+        expect(tokenValue(coarse, '--hmm-check-size')).toBe('20px');
+        expect(tokenValue(coarse, '--hmm-target-size')).toBe('40px');
+        const names = [...coarse.matchAll(/(--[\w-]+):/g)].map((m) => m[1]!).sort();
+        expect(names).toEqual(['--hmm-check-size', '--hmm-control-height', '--hmm-target-size']);
     });
 
     /** The dark palette is the blue-grey one, not a neutral grey on grey. */
@@ -157,6 +190,24 @@ describe('the theme tokens', () => {
             ['--hmm-error', '--hmm-bg'],
             ['--hmm-warn', '--hmm-bg'],
             ['--hmm-ok', '--hmm-bg'],
+            // a status badge's ink on its tint, a tag, a danger button, an inline notice's text
+            ['--hmm-info-ink', '--hmm-info-bg'],
+            ['--hmm-ok-ink', '--hmm-ok-bg'],
+            ['--hmm-warn-ink', '--hmm-warn-bg'],
+            ['--hmm-error-ink', '--hmm-error-bg'],
+            ['--hmm-tag-fg', '--hmm-tag-bg'],
+            ['--hmm-danger-fg', '--hmm-danger-bg'],
+            ['--hmm-fg', '--hmm-info-bg'],
+            ['--hmm-fg', '--hmm-warn-bg'],
+            ['--hmm-fg', '--hmm-error-bg'],
+        ] as const;
+
+        /** A disabled control is not text to read, but it must still be seen: 3 : 1 (WCAG 1.4.11). */
+        const disabledPairs = [
+            ['--hmm-disabled-fg', '--hmm-disabled-bg'],
+            ['--hmm-disabled-fg', '--hmm-bg'],
+            ['--hmm-disabled-fg', '--hmm-control-bg'],
+            ['--hmm-disabled-fg', '--hmm-header-bg'],
         ] as const;
 
         for (const [name, source] of [
@@ -168,6 +219,14 @@ describe('the theme tokens', () => {
                     const fg = tokenValue(source, ink) ?? '';
                     const bg = tokenValue(source, surface) ?? '';
                     expect(contrast(fg, bg), `${name}: ${ink} ${fg} on ${surface} ${bg}`).toBeGreaterThanOrEqual(4.5);
+                }
+            });
+
+            it(`keeps disabled controls at 3 : 1 or better in ${name}`, () => {
+                for (const [ink, surface] of disabledPairs) {
+                    const fg = tokenValue(source, ink) ?? '';
+                    const bg = tokenValue(source, surface) ?? '';
+                    expect(contrast(fg, bg), `${name}: ${ink} ${fg} on ${surface} ${bg}`).toBeGreaterThanOrEqual(3);
                 }
             });
         }

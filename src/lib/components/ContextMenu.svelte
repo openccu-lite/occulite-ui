@@ -142,8 +142,15 @@
     }
 
     .hmm-context-item:disabled {
-        opacity: 0.45;
+        color: var(--hmm-disabled-fg);
         cursor: default;
+    }
+
+    /* A finger: menu entries as tall as a table's rows under one. */
+    @media (pointer: coarse) {
+        .hmm-context-item {
+            min-height: 40px;
+        }
     }
 
     .hmm-context-danger {

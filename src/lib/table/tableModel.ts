@@ -49,6 +49,13 @@ export interface DataTableColumn<T> {
     readonly filterable?: boolean;
     /** Not drawn - the 2.x grid hid SUBTYPE for BidCos and the name columns on request. */
     readonly hidden?: boolean;
+    /**
+     * How readily the column gives way in a narrow table: when the columns' minimum widths add up
+     * to more than the table has, the column with the highest number is left out first (then the
+     * next), instead of the body scrolling sideways. A column without one is never left out - the
+     * name, the switch. A left-out column still counts for the search and its filter.
+     */
+    readonly priority?: number;
     /** Draw in the address font. */
     readonly mono?: boolean;
     /**
@@ -716,4 +723,44 @@ export function nextSelection<T>(
         return {selected: [...set], anchorId: targetId};
     }
     return {selected: [targetId], anchorId: targetId};
+}
+
+/**
+ * The columns a table of `available` pixels leaves out (`DataTableColumn.priority`): the highest
+ * priority number first, a later column before an earlier one of the same number, until the
+ * minimum widths of the rest fit - or nothing with a priority is left. Widths the user gave are
+ * part of the sum. Nothing is left out while the width is not known yet (0).
+ */
+export function droppedColumns<T>(
+    columns: readonly DataTableColumn<T>[],
+    available: number,
+    options: {readonly expander?: boolean; readonly widths?: Readonly<Record<string, number>>} = {},
+): Set<string> {
+    const dropped = new Set<string>();
+    if (available <= 0) {
+        return dropped;
+    }
+    const expander = options.expander === true;
+    const widths = options.widths ?? {};
+    const shown = columns.filter((column) => column.hidden !== true);
+    const candidates = shown
+        .map((column, index) => ({column, index}))
+        .filter((entry) => entry.column.priority !== undefined)
+        .sort((a, b) => (b.column.priority ?? 0) - (a.column.priority ?? 0) || b.index - a.index);
+    const needed = (): number =>
+        sizedTemplate(
+            tableLayout(
+                shown.filter((column) => !dropped.has(column.key)),
+                undefined,
+                expander,
+            ),
+            widths,
+        ).minWidth;
+    for (const {column} of candidates) {
+        if (needed() <= available) {
+            break;
+        }
+        dropped.add(column.key);
+    }
+    return dropped;
 }

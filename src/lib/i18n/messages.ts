@@ -22,6 +22,10 @@ export const KIT_MESSAGES: Catalogue = {
     Tabs: {de: 'Reiter', en: 'Tabs'},
     Toolbar: {de: 'Werkzeugleiste', en: 'Toolbar'},
     Navigation: {de: 'Navigation', en: 'Navigation'},
+    Help: {de: 'Hilfe', en: 'Help'},
+    // the kinds of an inline notice, read out before its text
+    Note: {de: 'Hinweis', en: 'Note'},
+    Attention: {de: 'Achtung', en: 'Attention'},
     'Collapse navigation': {de: 'Navigation einklappen', en: 'Collapse navigation'},
     'Expand navigation': {de: 'Navigation ausklappen', en: 'Expand navigation'},
     'Close panel': {de: 'Seitenleiste schließen', en: 'Close panel'},
@@ -60,6 +64,7 @@ export const KIT_MESSAGES: Catalogue = {
     // filters and selections
     Filter: {de: 'Filter', en: 'Filter'},
     'Filter all columns': {de: 'Alle Spalten filtern', en: 'Filter all columns'},
+    'Column filters': {de: 'Spaltenfilter', en: 'Column filters'},
     All: {de: 'Alle', en: 'All'},
     'Clear filter': {de: 'Filter löschen', en: 'Clear filter'},
     'No row matches the filter': {de: 'Keine Zeile passt zum Filter', en: 'No row matches the filter'},

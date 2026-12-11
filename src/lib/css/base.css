@@ -53,7 +53,7 @@ textarea {
 /* The plain form controls of toolbars and dialogs. */
 .hmm-input,
 .hmm-select {
-    height: 24px;
+    height: var(--hmm-control-height);
     padding: 2px 6px;
     border: 1px solid var(--hmm-border);
     border-radius: var(--hmm-radius);
@@ -66,7 +66,7 @@ textarea {
 }
 
 .hmm-button {
-    min-height: 24px;
+    min-height: var(--hmm-control-height);
     padding: 3px 10px;
     border: 1px solid var(--hmm-border);
     border-radius: var(--hmm-radius);
@@ -78,7 +78,51 @@ textarea {
     background: var(--hmm-control-bg-hover);
 }
 
+/* A page's main action, in the accent - the same signal as `PrimaryToolbarButton`. */
+.hmm-button-primary {
+    border-color: var(--hmm-accent);
+    background: var(--hmm-accent);
+    color: var(--hmm-accent-fg);
+}
+
+/* A destructive action. Dark text on the light red in the dark theme, as the primary has. */
+.hmm-button-danger {
+    border-color: var(--hmm-danger-bg);
+    background: var(--hmm-danger-bg);
+    color: var(--hmm-danger-fg);
+}
+
+.hmm-button-primary:hover:not(:disabled),
+.hmm-button-danger:hover:not(:disabled) {
+    filter: brightness(1.08);
+}
+
+.hmm-button-primary:hover:not(:disabled) {
+    background: var(--hmm-accent);
+}
+
+.hmm-button-danger:hover:not(:disabled) {
+    background: var(--hmm-danger-bg);
+}
+
+/*
+ * Disabled: its own colours at 3 : 1 or better instead of an opacity that took the text below
+ * 2 : 1, whatever kind of button it was. Out of the hit test, so a `Tooltip` around it gets the
+ * pointer and can say why the button is disabled.
+ */
 .hmm-button:disabled {
-    opacity: 0.45;
+    border-color: var(--hmm-border-muted);
+    background: var(--hmm-disabled-bg);
+    color: var(--hmm-disabled-fg);
     cursor: default;
+    pointer-events: none;
+}
+
+/* A finger: check boxes and radio buttons as large as the token says (13 px with a mouse). */
+@media (pointer: coarse) {
+    input[type='checkbox'],
+    input[type='radio'] {
+        width: var(--hmm-check-size);
+        height: var(--hmm-check-size);
+    }
 }

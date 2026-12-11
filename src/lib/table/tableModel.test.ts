@@ -5,6 +5,7 @@ import {
     cellText,
     cellValue,
     compareCells,
+    droppedColumns,
     filterText,
     matchesColumnFilter,
     searchWords,
@@ -643,5 +644,48 @@ describe('what a column sorts and filters by', () => {
         // ... and reads the text the cell shows
         expect(ids(undefined, {globalFilter: 'zahl'})).toBe('13');
         expect(ids(undefined, {globalFilter: 'number'})).toBe('');
+    });
+});
+
+describe('droppedColumns', () => {
+    interface Program {
+        name: string;
+    }
+    // minimum widths: 56 (the grid's), 120, 56, 80 and 40 fixed = 352
+    const columns: DataTableColumn<Program>[] = [
+        {key: 'name', label: 'Name', width: 200},
+        {key: 'description', label: 'Description', width: 300, minWidth: 120, priority: 3},
+        {key: 'marks', label: 'Marks', width: 80, priority: 2},
+        {key: 'next', label: 'Next time', width: 120, minWidth: 80, priority: 1},
+        {key: 'active', label: 'Active', width: 40, fixed: true},
+    ];
+
+    it('leaves nothing out while the columns fit, or before the width is known', () => {
+        expect([...droppedColumns(columns, 1000)]).toEqual([]);
+        expect([...droppedColumns(columns, 352)]).toEqual([]);
+        expect([...droppedColumns(columns, 0)]).toEqual([]);
+    });
+
+    it('leaves out the highest priority first, then the next, until the rest fits', () => {
+        expect([...droppedColumns(columns, 351)]).toEqual(['description']);
+        expect([...droppedColumns(columns, 232)]).toEqual(['description']);
+        expect([...droppedColumns(columns, 231)]).toEqual(['description', 'marks']);
+        expect([...droppedColumns(columns, 100)]).toEqual(['description', 'marks', 'next']);
+    });
+
+    it('never leaves out a column without a priority, nor a hidden one twice', () => {
+        expect([...droppedColumns(columns, 10)]).toEqual(['description', 'marks', 'next']);
+        const hidden = columns.map((column) => (column.key === 'marks' ? {...column, hidden: true} : column));
+        expect([...droppedColumns(hidden, 231)]).toEqual(['description']);
+    });
+
+    it('leaves out the later of two columns with the same priority first', () => {
+        const same = columns.map((column) => (column.priority === undefined ? column : {...column, priority: 1}));
+        expect([...droppedColumns(same, 300)]).toEqual(['next']);
+    });
+
+    it('counts the expander and the widths the user gave', () => {
+        expect([...droppedColumns(columns, 352, {expander: true})]).toEqual(['description']);
+        expect([...droppedColumns(columns, 400, {widths: {name: 200}})]).toEqual(['description']);
     });
 });

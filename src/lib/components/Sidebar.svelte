@@ -168,16 +168,29 @@
         badge === undefined || badge === '' ? text : `${text} (${String(badge)})`;
 </script>
 
-{#snippet mark(icon: NavItem['icon'], text: string, badge: string | number | undefined)}
+{#snippet mark(
+    icon: NavItem['icon'],
+    text: string,
+    badge: string | number | undefined,
+    tone: NavItem['badgeTone'] = undefined,
+)}
     <span class="hmm-sidebar-icon" aria-hidden="true">
         {#if isIconData(icon)}<Icon {icon} size={18} />{:else}{icon ?? navMark(text)}{/if}
-        {#if rail && badge !== undefined && badge !== ''}<span class="hmm-sidebar-dot">{badge}</span>{/if}
+        {#if rail && badge !== undefined && badge !== ''}<span
+                class="hmm-sidebar-dot"
+                class:hmm-sidebar-dot-danger={tone === 'danger'}
+                class:hmm-sidebar-dot-attention={tone === 'attention'}>{badge}</span
+            >{/if}
     </span>
 {/snippet}
 
-{#snippet words(text: string, badge: string | number | undefined)}
+{#snippet words(text: string, badge: string | number | undefined, tone: NavItem['badgeTone'] = undefined)}
     <span class="hmm-sidebar-label">{text}</span>
-    {#if badge !== undefined && badge !== ''}<span class="hmm-sidebar-badge">{badge}</span>{/if}
+    {#if badge !== undefined && badge !== ''}<span
+            class="hmm-sidebar-badge"
+            class:hmm-sidebar-badge-danger={tone === 'danger'}
+            class:hmm-sidebar-badge-attention={tone === 'attention'}>{badge}</span
+        >{/if}
 {/snippet}
 
 <!-- svelte-ignore a11y_no_static_element_interactions (the keys of the entries inside: arrows, Escape) -->
@@ -234,8 +247,8 @@
                                     choose(event, item.id);
                                 }}
                             >
-                                {@render mark(item.icon, item.label, item.badge)}
-                                {#if !rail}{@render words(item.label, item.badge)}{/if}
+                                {@render mark(item.icon, item.label, item.badge, item.badgeTone)}
+                                {#if !rail}{@render words(item.label, item.badge, item.badgeTone)}{/if}
                             </svelte:element>
                         </Tooltip>
                     </li>
@@ -327,9 +340,20 @@
         width: var(--hmm-sidebar-rail, 44px);
     }
 
-    /* a finger needs more than a pointer */
+    /* a finger needs more than a pointer - in the drawer of a narrow window, and on every touch screen */
     .hmm-sidebar-compact {
         --hmm-sidebar-item: 40px;
+    }
+
+    @media (pointer: coarse) {
+        .hmm-sidebar {
+            --hmm-sidebar-item: 40px;
+        }
+
+        /* as tall as the head allows: the head is the header height, 36 px */
+        .hmm-sidebar .hmm-sidebar-toggle {
+            height: var(--hmm-control-height);
+        }
     }
 
     .hmm-sidebar-panel {
@@ -547,6 +571,15 @@
         color: inherit;
     }
 
+    /* colour only: a weight would change the entry's width when the tone comes and goes */
+    .hmm-sidebar-badge-danger {
+        color: var(--hmm-error);
+    }
+
+    .hmm-sidebar-badge-attention {
+        color: var(--hmm-warn);
+    }
+
     /* the count of a folded entry, on its icon's shoulder */
     .hmm-sidebar-dot {
         position: absolute;
@@ -565,8 +598,14 @@
         text-align: center;
     }
 
-    .hmm-sidebar-danger .hmm-sidebar-dot {
-        background: var(--hmm-error);
+    .hmm-sidebar-danger .hmm-sidebar-dot,
+    .hmm-sidebar-dot-danger {
+        background: var(--hmm-danger-bg);
+        color: var(--hmm-danger-fg);
+    }
+
+    .hmm-sidebar-dot-attention {
+        background: var(--hmm-warn);
         color: var(--hmm-bg);
     }
 

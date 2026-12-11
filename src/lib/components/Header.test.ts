@@ -287,6 +287,42 @@ describe('Header', () => {
         expect(inStrip('Programs')).toBe(true);
     });
 
+    it.skipIf(!hasLayout)('fades the tabs out at an edge where they are cut, and only there', async () => {
+        await page.viewport(390, 844);
+        renderBar({active: 'programs'});
+        const header = screen.getByTestId('bar');
+        const strip = screen.getByRole('tablist');
+        const settle = (): Promise<void> =>
+            new Promise((resolve) => {
+                requestAnimationFrame(() => {
+                    requestAnimationFrame(() => {
+                        resolve();
+                    });
+                });
+            });
+        await settle();
+        expect(header.classList.contains('hmm-header-cut-end')).toBe(true);
+        expect(header.classList.contains('hmm-header-cut-start')).toBe(false);
+        expect(getComputedStyle(strip).maskImage).toContain('gradient');
+
+        strip.scrollLeft = 40;
+        strip.dispatchEvent(new Event('scroll'));
+        await settle();
+        expect(header.classList.contains('hmm-header-cut-start')).toBe(true);
+        expect(header.classList.contains('hmm-header-cut-end')).toBe(true);
+
+        strip.scrollLeft = strip.scrollWidth;
+        strip.dispatchEvent(new Event('scroll'));
+        await settle();
+        expect(header.classList.contains('hmm-header-cut-end')).toBe(false);
+
+        await page.viewport(1280, 800);
+        await settle();
+        expect(header.classList.contains('hmm-header-cut-start')).toBe(false);
+        expect(header.classList.contains('hmm-header-cut-end')).toBe(false);
+        expect(getComputedStyle(strip).maskImage).toBe('none');
+    });
+
     it.skipIf(!hasLayout)("stays one line at a phone's width when told to", async () => {
         await page.viewport(390, 844);
         renderBar({narrow: false});

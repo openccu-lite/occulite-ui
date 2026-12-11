@@ -61,6 +61,26 @@
     --hmm-error: #cd3131;
     --hmm-focus: #0070c1;
 
+    /* Tinted grounds and their ink: a status badge, an inline notice. The ink is darker than the
+       plain --hmm-ok/-warn/-error in light, so it keeps 4.5 : 1 on its tint. */
+    --hmm-info-bg: #e2eefa;
+    --hmm-info-ink: #005a9c;
+    --hmm-ok-bg: #e6f4e6;
+    --hmm-ok-ink: #006b00;
+    --hmm-warn-bg: #fbf0dc;
+    --hmm-warn-ink: #8a5a00;
+    --hmm-error-bg: #fbe6e6;
+    --hmm-error-ink: #b02525;
+    /* A label rather than a state: a type, a kind, a mark. */
+    --hmm-tag-bg: #f0f0f0;
+    --hmm-tag-fg: #5c5c5c;
+    /* The button of a destructive action; dark text on the light red in dark, as the primary does. */
+    --hmm-danger-bg: #cd3131;
+    --hmm-danger-fg: #ffffff;
+    /* A disabled control: at least 3 : 1 on its face and on the page, not a 40 % opacity. */
+    --hmm-disabled-bg: #f6f6f6;
+    --hmm-disabled-fg: #858585;
+
     /* Type. 13 px is the reading size of the chrome; tables stay a size below it. */
     --hmm-font: system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
     --hmm-font-mono: ui-monospace, 'Cascadia Mono', Consolas, Menlo, Monaco, monospace;
@@ -75,6 +95,16 @@
     --hmm-row-height: 30px;
     --hmm-header-height: 36px;
     --hmm-radius: 3px;
+
+    /*
+     * The height of a button, an input and a select, and the size of a check box. With a mouse
+     * they are the dense 24 px and 13 px of the desktop; under a coarse pointer (a finger, below)
+     * they grow to what a thumb hits. `--hmm-target-size` is the smallest hit area of an icon-sized
+     * control - a help link, a remove cross: 24 px is WCAG 2.2's minimum, 40 px a finger's.
+     */
+    --hmm-control-height: 24px;
+    --hmm-check-size: 13px;
+    --hmm-target-size: 24px;
 
     /*
      * Form metrics, so a dialog's spacing is a decision made once rather than a gap every row
@@ -128,6 +158,21 @@
         --hmm-warn: #cca700;
         --hmm-error: #f48771;
         --hmm-focus: #569cd6;
+
+        --hmm-info-bg: #253b52;
+        --hmm-info-ink: #7db6e8;
+        --hmm-ok-bg: #1d3533;
+        --hmm-ok-ink: #4ec9b0;
+        --hmm-warn-bg: #36301a;
+        --hmm-warn-ink: #cca700;
+        --hmm-error-bg: #3d2624;
+        --hmm-error-ink: #f48771;
+        --hmm-tag-bg: #2e3542;
+        --hmm-tag-fg: #a8b0bd;
+        --hmm-danger-bg: #f48771;
+        --hmm-danger-fg: #1b1f26;
+        --hmm-disabled-bg: #262c36;
+        --hmm-disabled-fg: #7d8594;
     }
 }
 
@@ -167,4 +212,32 @@
     --hmm-warn: #cca700;
     --hmm-error: #f48771;
     --hmm-focus: #569cd6;
+
+    --hmm-info-bg: #253b52;
+    --hmm-info-ink: #7db6e8;
+    --hmm-ok-bg: #1d3533;
+    --hmm-ok-ink: #4ec9b0;
+    --hmm-warn-bg: #36301a;
+    --hmm-warn-ink: #cca700;
+    --hmm-error-bg: #3d2624;
+    --hmm-error-ink: #f48771;
+    --hmm-tag-bg: #2e3542;
+    --hmm-tag-fg: #a8b0bd;
+    --hmm-danger-bg: #f48771;
+    --hmm-danger-fg: #1b1f26;
+    --hmm-disabled-bg: #262c36;
+    --hmm-disabled-fg: #7d8594;
+}
+
+/*
+ * A finger rather than a mouse: the controls grow, nothing else changes. Only the metrics - the
+ * colours stay with the themes above. A table's rows follow in `DataTable` (`touchRowHeight`),
+ * because the virtualiser needs the row height as a number.
+ */
+@media (pointer: coarse) {
+    :root {
+        --hmm-control-height: 36px;
+        --hmm-check-size: 20px;
+        --hmm-target-size: 40px;
+    }
 }

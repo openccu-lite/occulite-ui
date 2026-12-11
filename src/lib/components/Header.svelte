@@ -75,6 +75,35 @@
         }
     }
 
+    /** The tabs are cut at the start or the end of their strip: a fade says there is more. */
+    let cutStart = $state(false);
+    let cutEnd = $state(false);
+
+    $effect(() => {
+        // the strip comes and goes with the items, and a new tab changes what fits
+        void items.length;
+        const strip = root?.querySelector<HTMLElement>('.hmm-tabs');
+        if (!strip) {
+            return;
+        }
+        const follow = (): void => {
+            const rest = strip.scrollWidth - strip.clientWidth - strip.scrollLeft;
+            cutStart = strip.scrollLeft > 1;
+            cutEnd = rest > 1;
+        };
+        follow();
+        strip.addEventListener('scroll', follow, {passive: true});
+        const observer = new ResizeObserver(follow);
+        observer.observe(strip);
+        for (const tab of strip.children) {
+            observer.observe(tab);
+        }
+        return () => {
+            strip.removeEventListener('scroll', follow);
+            observer.disconnect();
+        };
+    });
+
     // where the tabs scroll in their strip (a narrow window), the open one is brought into it
     $effect(() => {
         const tab = root?.querySelector(`[role="tab"][aria-selected="true"]`);
@@ -83,7 +112,14 @@
     });
 </script>
 
-<header class="hmm-header" class:hmm-header-narrow={narrow} data-testid={testId} bind:this={root}>
+<header
+    class="hmm-header"
+    class:hmm-header-narrow={narrow}
+    class:hmm-header-cut-start={cutStart}
+    class:hmm-header-cut-end={cutEnd}
+    data-testid={testId}
+    bind:this={root}
+>
     {#if brand}
         <div class="hmm-header-brand">{@render brand()}</div>
     {:else if title !== undefined}
@@ -181,6 +217,22 @@
         flex: none;
     }
 
+    /*
+     * Tabs cut at an edge of their strip fade out there, so a cut tab reads as "there is more,
+     * swipe" rather than as a word broken off. A mask, not a colour: it works on any ground.
+     */
+    .hmm-header-cut-end > :global(.hmm-tabs) {
+        mask-image: linear-gradient(to left, transparent, black 32px);
+    }
+
+    .hmm-header-cut-start > :global(.hmm-tabs) {
+        mask-image: linear-gradient(to right, transparent, black 32px);
+    }
+
+    .hmm-header-cut-start.hmm-header-cut-end > :global(.hmm-tabs) {
+        mask-image: linear-gradient(to right, transparent, black 32px, black calc(100% - 32px), transparent);
+    }
+
     .hmm-header-actions {
         display: flex;
         align-items: center;
@@ -202,8 +254,8 @@
         justify-content: center;
         gap: 4px;
         box-sizing: border-box;
-        min-width: 24px;
-        height: 24px;
+        min-width: var(--hmm-control-height);
+        height: var(--hmm-control-height);
         min-height: 0;
         padding: 0 6px;
         color: var(--hmm-fg);
@@ -214,14 +266,14 @@
     }
 
     .hmm-header-danger {
-        border-color: var(--hmm-error);
-        background: var(--hmm-error);
-        color: var(--hmm-bg);
+        border-color: var(--hmm-danger-bg);
+        background: var(--hmm-danger-bg);
+        color: var(--hmm-danger-fg);
         font-weight: 600;
     }
 
     .hmm-header-danger:hover:not(:disabled) {
-        background: var(--hmm-error);
+        background: var(--hmm-danger-bg);
         filter: brightness(1.08);
     }
 

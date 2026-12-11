@@ -30,3 +30,89 @@ export const iconMenu: IconData = {
     paths: ['M4 6h16', 'M4 12h16', 'M4 18h16'],
     mode: 'stroke',
 };
+
+/*
+ * The small glyphs of lists and editors, as drawings rather than font characters (⚡ ⠿ ▲ ▼ ✕ ⋯ ←
+ * differ per platform and do not sit on the text's line). Line drawings on the 24 px grid, stroked
+ * in `currentColor`, so they take the colour and the disabled state of the control they are in.
+ */
+
+/** A lightning bolt: this starts something - a trigger. */
+export const iconTrigger: IconData = {
+    paths: ['M13 2 4 14h7l-1 8 9-12h-7l1-8Z'],
+    mode: 'stroke',
+};
+
+/** A ring with a tick: this is only checked when something else starts it, it starts nothing itself. */
+export const iconCheckOnly: IconData = {
+    paths: ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z', 'm8 12 3 3 5-6'],
+    mode: 'stroke',
+};
+
+/** Six dots: a handle to drag an entry to another place in its list. */
+export const iconDrag: IconData = {
+    paths: ['M9 5h.01', 'M15 5h.01', 'M9 12h.01', 'M15 12h.01', 'M9 19h.01', 'M15 19h.01'],
+    mode: 'stroke',
+    strokeWidth: 3,
+};
+
+/** A chevron up: move an entry up, or fold. */
+export const iconUp: IconData = {
+    paths: ['m6 15 6-6 6 6'],
+    mode: 'stroke',
+};
+
+/** A chevron down: move an entry down, or unfold. */
+export const iconDown: IconData = {
+    paths: ['m6 9 6 6 6-6'],
+    mode: 'stroke',
+};
+
+/** A cross: remove this entry. */
+export const iconRemove: IconData = {
+    paths: ['M6 6l12 12', 'M18 6 6 18'],
+    mode: 'stroke',
+};
+
+/** Three dots: more actions, in a menu. */
+export const iconMore: IconData = {
+    paths: ['M5 12h.01', 'M12 12h.01', 'M19 12h.01'],
+    mode: 'stroke',
+    strokeWidth: 3,
+};
+
+/** An arrow to the left: back to the list this page was opened from ("← Programs"). */
+export const iconBack: IconData = {
+    paths: ['M19 12H5', 'm11 6-6 6 6 6'],
+    mode: 'stroke',
+};
+
+/** A question mark in a ring: help on what is next to it (`HelpLink`). */
+export const iconHelp: IconData = {
+    paths: ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z', 'M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.4', 'M12 17h.01'],
+    mode: 'stroke',
+};
+
+/** An "i" in a ring: a note (`InlineNotice`, kind `info`). */
+export const iconInfo: IconData = {
+    paths: ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z', 'M12 11v6', 'M12 7.5h.01'],
+    mode: 'stroke',
+};
+
+/** An exclamation mark in a triangle: look here (`InlineNotice`, kind `attention`). */
+export const iconAttention: IconData = {
+    paths: ['M12 3 2 20h20L12 3Z', 'M12 10v4', 'M12 17h.01'],
+    mode: 'stroke',
+};
+
+/** A cross in a ring: something failed (`InlineNotice`, kind `error`). */
+export const iconError: IconData = {
+    paths: ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z', 'm9 9 6 6', 'm15 9-6 6'],
+    mode: 'stroke',
+};
+
+/** A funnel: the filters of a table (`DataTable`'s `filterToggle`). */
+export const iconFilter: IconData = {
+    paths: ['M4 5h16l-6 7.5V18l-4 2v-7.5L4 5Z'],
+    mode: 'stroke',
+};
