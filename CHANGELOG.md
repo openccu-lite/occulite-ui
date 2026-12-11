@@ -7,6 +7,47 @@ what and how to migrate; a patch never breaks.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-11
+
+### Added
+
+- Under a coarse pointer (a finger) the controls grow to what a thumb hits, and a mouse sees no
+  change: the tokens `--hmm-control-height` (24 px, 36 px under a finger), `--hmm-check-size`
+  (13 px, 20 px) and `--hmm-target-size` (24 px, 40 px); `.hmm-button`, `.hmm-input`,
+  `.hmm-select`, check boxes and radio buttons, the toolbar buttons, the header's controls, the
+  table's labels and filter fields, the sidebar's and the menus' entries follow them.
+- `DataTable`: rows at least `touchRowHeight` (40 px) tall under a finger (`false` keeps
+  `rowHeight`); a column's `priority`, so a narrow table leaves out its least important columns
+  instead of scrolling sideways (`droppedColumns` in `occulite-ui/table`); `card`, `cardBelow` and
+  `cardHeight`, the rows as cards below 40rem; `filterToggle` and `bind:filtersOpen`, the filter
+  row behind a "Column filters" button; `onrowclick`, the whole row as a target.
+- `HelpLink`: the "?" after a heading, one size in any text, with a 24 px hit area.
+- `InlineNotice`: a notice in the page - `info`, `attention` or `error` - with an optional action
+  and close button.
+- `Badge`: a `status` (by `tone`), a `tag` or a `count`, with a fixed `width` that keeps its box.
+- `TimeStamp`, `formatShortStamp` and `formatFullStamp`: a time as short as the day allows (today
+  the time alone, yesterday and tomorrow by name), the full stamp in the tooltip.
+- `.hmm-button-primary` and `.hmm-button-danger`.
+- Icons: `iconTrigger`, `iconCheckOnly`, `iconDrag`, `iconUp`, `iconDown`, `iconRemove`,
+  `iconMore`, `iconBack`, `iconHelp`, `iconInfo`, `iconAttention`, `iconError`, `iconFilter`.
+- Tokens for tinted grounds and their ink (`--hmm-info-bg`/`-ink`, `--hmm-ok-…`, `--hmm-warn-…`,
+  `--hmm-error-…`), tags (`--hmm-tag-bg`/`-fg`), the danger button (`--hmm-danger-bg`/`-fg`) and
+  disabled controls (`--hmm-disabled-bg`/`-fg`), in both themes.
+- `Header`: a fade at the edge where its tabs are cut.
+- `NavItem.badgeTone`: a folded `Sidebar` paints the count on an icon in the danger or the
+  warning colour.
+- `TOUCH_ROW_HEIGHT`, `CARD_ROW_HEIGHT` and `CARD_BREAKPOINT` in `occulite-ui/table`.
+- The kit's strings "Help", "Note", "Attention" and "Column filters".
+
+### Changed
+
+- Disabled controls are drawn in their own colours at 3 : 1 or better in both themes instead of
+  at 40-45 % opacity, which took their text below 2 : 1: `.hmm-button`, `ToolbarButton`,
+  `PrimaryToolbarButton`, menu entries. A disabled `.hmm-button` leaves the hit test to its
+  parent (`pointer-events: none`), so a `Tooltip` around it can say why.
+- The header's danger entry and the sidebar's danger count use the danger tokens: the same
+  colours as before.
+
 ## [0.5.0] - 2026-12-11
 
 ### Added
