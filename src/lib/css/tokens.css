@@ -74,6 +74,15 @@
     /* A label rather than a state: a type, a kind, a mark. */
     --hmm-tag-bg: #f0f0f0;
     --hmm-tag-fg: #5c5c5c;
+
+    /*
+     * A line drawing on white (LineArtImage): shown as it is in light, turned round in dark -
+     * inverted, with the hue rotated back so a coloured part keeps its colour, and a little dimmer
+     * than the text. The blend mode lets the picture's ground take the colour behind it, so a
+     * picture with an opaque white ground looks as cut out as one with a transparent ground.
+     */
+    --hmm-lineart-filter: none;
+    --hmm-lineart-blend: multiply;
     /* The button of a destructive action; dark text on the light red in dark, as the primary does. */
     --hmm-danger-bg: #cd3131;
     --hmm-danger-fg: #ffffff;
@@ -169,6 +178,9 @@
         --hmm-error-ink: #f48771;
         --hmm-tag-bg: #2e3542;
         --hmm-tag-fg: #a8b0bd;
+
+        --hmm-lineart-filter: invert(1) hue-rotate(180deg) brightness(0.86);
+        --hmm-lineart-blend: screen;
         --hmm-danger-bg: #f48771;
         --hmm-danger-fg: #1b1f26;
         --hmm-disabled-bg: #262c36;
@@ -223,6 +235,9 @@
     --hmm-error-ink: #f48771;
     --hmm-tag-bg: #2e3542;
     --hmm-tag-fg: #a8b0bd;
+
+    --hmm-lineart-filter: invert(1) hue-rotate(180deg) brightness(0.86);
+    --hmm-lineart-blend: screen;
     --hmm-danger-bg: #f48771;
     --hmm-danger-fg: #1b1f26;
     --hmm-disabled-bg: #262c36;

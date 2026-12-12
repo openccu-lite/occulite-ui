@@ -7,6 +7,19 @@ what and how to migrate; a patch never breaks.
 
 ## [Unreleased]
 
+### Added
+
+- `LineArtImage`: a product picture that is a line drawing on white, cut out in both themes - dark
+  lines in light, light lines in dark, whether the file's ground is transparent or opaque white -
+  in a square box that stays when there is no picture (a fallback snippet, or two letters of its
+  label). The tokens `--hmm-lineart-filter` and `--hmm-lineart-blend` carry the treatment.
+- `NavItem.separated`: a place that begins a group of places; the `Sidebar` draws a line above it.
+
+### Fixed
+
+- `DataTable`: the column labels of a table shown as cards stayed visible (`hidden` lost against
+  the head's own `display`).
+
 ## [0.6.0] - 2026-12-11
 
 ### Added

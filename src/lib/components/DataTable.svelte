@@ -1796,6 +1796,11 @@
         border-bottom: 1px solid var(--hmm-border);
     }
 
+    /* (as cards the labels are gone: `hidden` must win against the grid above) */
+    .hmm-table-head[hidden] {
+        display: none;
+    }
+
     .hmm-table-groups {
         border-bottom: 1px solid var(--hmm-border-muted);
     }

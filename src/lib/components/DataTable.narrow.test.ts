@@ -116,6 +116,8 @@ describe.skipIf(!hasLayout)('DataTable in a narrow table', () => {
         expect(first.getBoundingClientRect().height).toBe(56);
         expect(first.textContent).toContain('Program 0');
         expect(table.querySelector<HTMLElement>('.hmm-table-head')!.hidden).toBe(true);
+        // (hidden for real: the head's own display must not bring the labels back)
+        expect(getComputedStyle(table.querySelector<HTMLElement>('.hmm-table-head')!).display).toBe('none');
         expect(table.querySelector('.hmm-table-filters')).toBeNull();
 
         target.style.width = '800px';

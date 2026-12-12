@@ -132,7 +132,7 @@ reason as `reason`.
 </Tooltip>
 ```
 
-### Small parts: `HelpLink`, `Badge`, `InlineNotice`, `TimeStamp`, icons
+### Small parts: `HelpLink`, `Badge`, `LineArtImage`, `InlineNotice`, `TimeStamp`, icons
 
 - **`HelpLink`** - the "?" after a heading: `<HelpLink href={docs + '#conditions'} label="Help:
 Conditions" />`. One size in any text (a 20 px drawing, a 24 px hit area that does not grow the
@@ -142,6 +142,12 @@ Conditions" />`. One size in any text (a 20 px drawing, a 24 px hit area that do
   `info`, `ok`, `attention`, `error`), `kind="tag"` for a label (a type, a kind, a channel letter;
   grey, no border), `kind="count"` for a number. A badge whose text changes with a state gets a
   `width` and keeps that box; a longer text is cut and whole in the tooltip.
+- **`LineArtImage`** - a product picture that is a line drawing on white, as vendors ship them for
+  their devices: `<LineArtImage src={url} size={40} label={type} />`. It looks cut out in both
+  themes - dark lines in light, light lines in dark - whether the file has a transparent or an
+  opaque white ground, on the page as on a tinted or selected row (`--hmm-lineart-filter`,
+  `--hmm-lineart-blend`). The box is `size` pixels square and stays when there is no picture or it
+  fails to load: then the `fallback` snippet is drawn, or two letters of `label`.
 - **`InlineNotice`** - one notice in the page for every message: `kind` `info`, `attention`
   (nothing failed, but look) or `error` (announced at once), a `title`, the `message` or
   children, an optional action (`actionLabel` + `onaction`: "Retry", "Back to the list") and an

@@ -13,6 +13,7 @@ export {default as GithubLink} from './GithubLink.svelte';
 export {default as HelpLink} from './HelpLink.svelte';
 export {default as Icon} from './Icon.svelte';
 export {default as InlineNotice} from './InlineNotice.svelte';
+export {default as LineArtImage} from './LineArtImage.svelte';
 export {default as LanguageSwitch} from './LanguageSwitch.svelte';
 export {default as Loader} from './Loader.svelte';
 export {default as MultiSelect} from './MultiSelect.svelte';

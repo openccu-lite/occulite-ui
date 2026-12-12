@@ -8,6 +8,7 @@ import * as icons from '../icons/index.js';
 import Badge from './Badge.svelte';
 import HelpLink from './HelpLink.svelte';
 import InlineNotice from './InlineNotice.svelte';
+import LineArtImage from './LineArtImage.svelte';
 import TimeStamp from './TimeStamp.svelte';
 
 /**
@@ -230,5 +231,53 @@ describe('the icons', () => {
                 expect(d, name).toMatch(/^[Mm]/);
             }
         }
+    });
+});
+
+describe('LineArtImage', () => {
+    // a 2x2 opaque white picture, as a vendor's device pictures often are
+    const WHITE =
+        'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGP8////fwYGBgAT+AP9fmTFNQAAAABJRU5ErkJggg==';
+
+    it('keeps its square box with a picture, without one and with one that fails', async () => {
+        const {rerender} = render(LineArtImage, {props: {src: WHITE, size: 40, label: 'HmIP-BSM', testId: 'pic'}});
+        const box = screen.getByTestId('pic');
+        expect(box.dataset['state']).toBe('picture');
+        expect(box.getAttribute('title')).toBe('HmIP-BSM');
+        const img = box.querySelector('img')!;
+        expect(img.getAttribute('alt')).toBe('');
+        expect(img.getAttribute('loading')).toBe('lazy');
+        if (hasLayout) expect(size(box)).toEqual({w: 40, h: 40});
+        // it cannot be loaded: the two letters, in the same box
+        await fireEvent.error(img);
+        expect(box.dataset['state']).toBe('fallback');
+        expect(box.textContent).toBe('HM');
+        if (hasLayout) expect(size(box)).toEqual({w: 40, h: 40});
+        // another address is tried again
+        await rerender({src: WHITE + '#2', size: 40, label: 'HmIP-BSM', testId: 'pic'});
+        expect(box.dataset['state']).toBe('picture');
+        await rerender({src: '', size: 40, label: '', testId: 'pic'});
+        expect(box.dataset['state']).toBe('fallback');
+        expect(box.textContent).toBe('');
+        expect(box.hasAttribute('title')).toBe(false);
+    });
+
+    it('draws the fallback snippet instead of the letters', () => {
+        const fallback = createRawSnippet(() => ({render: () => '<svg data-testid="glyph"></svg>'}));
+        render(LineArtImage, {props: {label: 'Thing', fallback, testId: 'pic'}});
+        expect(screen.getByTestId('pic').querySelector('[data-testid=glyph]')).not.toBeNull();
+        expect(screen.getByTestId('pic').textContent).toBe('');
+    });
+
+    it('is turned round in dark and blended into what is behind it in both themes', () => {
+        render(LineArtImage, {props: {src: WHITE, testId: 'pic'}});
+        const img = screen.getByTestId('pic').querySelector('img')!;
+        document.documentElement.setAttribute('data-theme', 'light');
+        expect(getComputedStyle(img).filter).toBe('none');
+        expect(getComputedStyle(img).mixBlendMode).toBe('multiply');
+        document.documentElement.setAttribute('data-theme', 'dark');
+        expect(getComputedStyle(img).filter).toContain('invert(1)');
+        expect(getComputedStyle(img).filter).toContain('hue-rotate(180deg)');
+        expect(getComputedStyle(img).mixBlendMode).toBe('screen');
     });
 });

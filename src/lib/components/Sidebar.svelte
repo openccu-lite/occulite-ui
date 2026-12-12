@@ -231,8 +231,8 @@
         </div>
         <nav class="hmm-sidebar-nav" aria-label={label} data-testid={part('nav')}>
             <ul>
-                {#each items as item (item.id)}
-                    <li>
+                {#each items as item, index (item.id)}
+                    <li class:hmm-sidebar-separated={item.separated === true && index > 0}>
                         <Tooltip text={rail ? withBadge(item.label, item.badge) : ''} side="beside">
                             <svelte:element
                                 this={item.href === undefined ? 'button' : 'a'}
@@ -485,6 +485,13 @@
         One entry: the icon in the rail's width, then the label and the count. Its box is the
         same whether it is the open place or not, and as tall folded as unfolded.
     */
+    /* a place that begins a group of places: a line and a little air above it, folded too */
+    .hmm-sidebar-separated {
+        margin-top: 6px;
+        padding-top: 6px;
+        border-top: 1px solid var(--hmm-border-muted);
+    }
+
     .hmm-sidebar-item {
         display: flex;
         align-items: center;

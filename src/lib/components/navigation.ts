@@ -31,6 +31,11 @@ export interface NavItem {
      * opened in a new tab and copied. The header's tabs are buttons and only report the item.
      */
     readonly href?: string;
+    /**
+     * The place begins a group of places: the sidebar draws a line above it (not above the first
+     * place). The header's tabs ignore it.
+     */
+    readonly separated?: boolean;
 }
 
 /**

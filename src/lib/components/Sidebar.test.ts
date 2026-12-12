@@ -391,6 +391,22 @@ describe('Sidebar', () => {
     });
 });
 
+describe('Sidebar groups of places', () => {
+    it('draws a line above a place that begins a group, never above the first', () => {
+        renderPanel({items: items.map((item, i) => (i === 0 || i === 2 ? {...item, separated: true} : item))});
+        const lis = [...screen.getByTestId('side-nav').querySelectorAll('li')];
+        expect(lis.map((li) => li.classList.contains('hmm-sidebar-separated'))).toEqual([
+            false,
+            false,
+            true,
+            false,
+            false,
+        ]);
+        expect(getComputedStyle(lis[2]!).borderTopStyle).toBe('solid');
+        expect(getComputedStyle(lis[1]!).borderTopStyle).toBe('none');
+    });
+});
+
 describe('Sidebar with the parts of 0.6.0', () => {
     it('paints a folded count by its tone, and colours an unfolded one alike', async () => {
         const toned: NavItem[] = [
