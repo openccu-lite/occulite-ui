@@ -7,6 +7,8 @@ what and how to migrate; a patch never breaks.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-12
+
 ### Added
 
 - `LineArtImage`: a product picture that is a line drawing on white, cut out in both themes - dark
